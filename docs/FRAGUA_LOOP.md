@@ -86,6 +86,10 @@ hacer un juego así**. El juego y el curso son la prueba de que las herramientas
 gráficos, sonidos y niveles propios) de una moto que corre de lado, hace caballitos y salta coches y autobuses, como
 los de 8 bits de los 80; no una copia de Wheelie. Estética: pocos colores vivos que parezcan LEDs encendidos (brillo
 sobre negro), píxel grueso, vista lateral limpia. Curso en castellano e inglés con todo el código y las imágenes.
+Referencia de estilo del usuario (30/11, captura de Wheelie): fondo negro; el terreno y los rellenos son una rejilla
+de puntos sueltos, cada punto como un LED encendido (punto vivo con un halo más tenue, separado de los vecinos por
+negro); siluetas de la moto en blanco de contorno; marcador abajo con barras de color lisas y letras gruesas. Se
+copia la idea de "pantalla de LEDs", no los dibujos ni el nombre.
 
 Orden (cada paso se comprueba en el emulador y deja algo usable):
 - I1. **Dash, scroll de hardware**: desplazamiento fino (BPLCON1) y grueso (punteros de planos y módulo) de una
@@ -94,7 +98,9 @@ Orden (cada paso se comprueba en el emulador y deja algo usable):
 - I2. **Fragua, lo de un juego de vehículos**: `Camera2D` en modo scroll con I1; física de vehículo (marchas,
   aceleración, frenada, caballito con el ángulo de la moto, aterrizar bien o estrellarse según velocidad y ángulo),
   rampas y pendientes en el `TileMap`, obstáculos que se generan al avanzar, un rival que corre a la vez, sonido de
-  motor con el tono según la velocidad, y una paleta "LED" (pocos colores muy vivos sobre negro) lista.
+  motor con el tono según la velocidad, una paleta "LED" (pocos colores muy vivos sobre negro, cada uno con su tono
+  tenue para el halo) y el relleno "de LEDs": pintar formas, tiles y textos como rejilla de puntos con halo (a mano en
+  Sprites/Mapas y por código, `led_fill`/`led_text` o como se llame en la API).
 - I3. **Forja, la extensión "Escenas"** según `forja/docs/ESCENAS_UX.md`, fases 0 a 4: el formato, árbol e
   inspector, la vista, recursos e instancias (sprites y mapas de las extensiones), y comportamientos. Con ella se
   hace el juego sin escribir código para lo básico.
