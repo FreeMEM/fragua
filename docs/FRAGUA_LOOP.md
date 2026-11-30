@@ -93,6 +93,7 @@ copia la idea de "pantalla de LEDs", no los dibujos ni el nombre.
 La moto (30/11): hecha de líneas finas como en el Spectrum, pero que parezcan tubos de neón: trazo con el centro
 casi blanco, el color vivo alrededor y un resplandor tenue por fuera. Fragua tendrá dibujo "neón" de líneas y
 contornos (por código y como pincel en Sprites).
+Los enemigos y obstáculos (30/11): igual que la moto, de líneas de neón, pero cada uno en otro color.
 
 Orden (cada paso se comprueba en el emulador y deja algo usable):
 - I1. **Dash, scroll de hardware**: desplazamiento fino (BPLCON1) y grueso (punteros de planos y módulo) de una
