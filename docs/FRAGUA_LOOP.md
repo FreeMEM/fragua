@@ -123,6 +123,13 @@ a Fragua y Dash: scroll de parallax en varias capas (dual playfield y copper), m
 multiplexados, rayos largos que se dibujan rápido (blitter de líneas y rellenos), partículas, temblor de pantalla y
 destellos con el copper, y sonido con varios canales a la vez. Se hace con Forja y Fragua, como la moto.
 
+### I++. Después del matamarcianos: plataformas y acción (pedido del usuario, 30/11)
+Un juego ORIGINAL de acción y plataformas con el aspecto y el empaque de Turrican II (niveles grandes con scroll en
+todas direcciones, armas potentes, mucho color) y la dinámica de Black Tiger (avanzar explorando, tiendas y mejoras de
+armadura y arma, llaves, rescates, salas y caminos que se eligen). Nombre, personajes, niveles y música propios. Pide
+a Fragua: scroll en 8 direcciones con mapas grandes, cámara que sigue con margen, inventario y tiendas, guardar la
+partida, enemigos con varios comportamientos y paletas ricas (copper por líneas).
+
 ### J. Pedidos del diseño de UX de Forja (`docs/ESCENAS_UX.md`), aún por hacer
 Comportamientos `GridMove`, `Spawner`, `Path`, `Scroller`, `IsoMove`, `Button`; señal al salir del árbol; clic
 sobre un nodo; variable que cambia ("changed"); acciones de mover, poner velocidad, saltar, parar, meter en un
