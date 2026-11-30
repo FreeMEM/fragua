@@ -1,11 +1,13 @@
 # Fragua: a library for making games in Dash on the Amiga.
 #   Layer 1, loose pieces as in pygame: the screen, images, rectangles, the clock, input, sprites and groups.
 #   Layer 2, nodes and scenes as in Godot: the tree, signals, sprites, bodies, areas, tile maps, the camera,
-#   labels, timers, sound, particles, tweens and ready-made behaviours.
+#   labels, timers, sound, particles, tweens and ready-made behaviours; hardware scroll, vehicles that ride ramps,
+#   and drawing that looks like LEDs and neon tubes.
 #
 #   import "fragua/fragua.dash"
 #
-# Needs a Dash with key_down, bob_paste and bob_width / bob_height / bob_frames (2.0 or later).
+# Needs a Dash with key_down, bob_paste and bob_width / bob_height / bob_frames (2.0 or later); the hardware scroll
+# (open_scroll_screen) needs scroll_screen_open (Dash main, PR #232).
 
 import "src/rect.dash"
 import "src/screen.dash"
@@ -18,4 +20,5 @@ import "src/tree.dash"
 import "src/world.dash"
 import "src/physics.dash"
 import "src/extras.dash"
+import "src/led.dash"
 import "src/behaviors.dash"
