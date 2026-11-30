@@ -1,0 +1,855 @@
+# Escena: la orden del Amiga que convierte una escena de Fragua (.escena, JSON) en el .dash que la monta. Hace lo
+# mismo que tools/escena.py (el del PC), línea a línea: los dos dan el mismo .dash. Sirve sin Forja (desde la Shell)
+# y es la que usa el editor de escenas de Forja al jugar.
+#
+#   Escena nivel1.escena [más.escena ...]     escribe nivel1.dash al lado de cada una
+#   Escena STDOUT nivel1.escena               lo enseña sin escribirlo
+#   Escena CHECK nivel1.escena                solo comprueba la escena
+#   Escena API Work:fragua/api/fragua.json nivel1.escena
+#
+# La API (los tipos de las propiedades) se busca, si no se dice, en PROGDIR:fragua.json, PROGDIR:/api/fragua.json
+# y PROGDIR:api/fragua.json. Los errores dicen el fichero, la ruta del nodo y qué falta, en castellano, y la orden
+# acaba con 10. Compilar: ./dash tools/escena.dash -o Escena
+#
+# El texto se lee y se escribe tal cual (UTF-8, como el del PC): las letras con acento pasan sin cambiar.
+
+@version "Escena 1.0 (Fragua)"
+
+import "lib/json.dash"
+
+var api: Json = nil
+var _err: String = ""
+
+func nombre_funcion(nombre: String) -> String
+    s = str_lower(nombre)
+    out = ""
+    hueco = false
+    i = 0
+    while i < s.length
+        c = str_code(s, i)
+        if (c >= 97 and c <= 122) or (c >= 48 and c <= 57)
+            if hueco and out != ""
+                out = out + "_"
+            end
+            hueco = false
+            out = out + s[i:i + 1]
+        else
+            hueco = true
+        end
+        i = i + 1
+    end
+    return "scene_" + out
+end
+
+# Solo letras y cifras ASCII, con la primera letra de cada trozo en mayúscula
+func _trozo_struct(t: String) -> String
+    if t == ""
+        return ""
+    end
+    t = str_upper(t[0:1]) + t[1:]
+    out = ""
+    i = 0
+    while i < t.length
+        c = str_code(t, i)
+        if (c >= 97 and c <= 122) or (c >= 65 and c <= 90) or (c >= 48 and c <= 57)
+            out = out + t[i:i + 1]
+        end
+        i = i + 1
+    end
+    return out
+end
+
+func dash_texto(s: String) -> String
+    return "\"" + str_replace(str_replace(s, "\\", "\\\\"), "\"", "\\\"") + "\""
+end
+
+func es_entero(j: Json) -> Bool
+    return j != nil and j.kind == JSON_NUMBER and not str_contains(j.text, ".") and not str_contains(j.text, "e") and not str_contains(j.text, "E")
+end
+
+# Un número como lo escribe Python (repr de un float): sin ceros de sobra al final
+func _decimal(t: String) -> String
+    if not str_contains(t, ".") or str_contains(t, "e") or str_contains(t, "E")
+        return t
+    end
+    while str_ends(t, "0")
+        t = t[0:t.length - 1]
+    end
+    if str_ends(t, ".")
+        t = t[0:t.length - 1]
+    end
+    if str_starts(t, ".")
+        t = "0" + t
+    elif str_starts(t, "-.")
+        t = "-0" + t[1:]
+    end
+    return t
+end
+
+# Lo que se escribe de un valor en el .dash; "" con _err puesto si no vale
+func dash_valor(tipo: String, v: Json) -> String
+    if tipo == "Fixed"
+        if v == nil or v.kind != JSON_NUMBER
+            _valor_mal = "se esperaba un número y hay " + json_write(v)
+            return ""
+        end
+        t = _decimal(v.text)
+        if not str_contains(t, ".") and not str_contains(t, "e")
+            return "Fixed(" + t + ")"
+        end
+        return "Fixed(" + t + ")"
+    end
+    if tipo == "Bool"
+        if json_true(v)
+            return "true"
+        end
+        return "false"
+    end
+    if tipo == "Int" or tipo == "Color"
+        if not es_entero(v)
+            _valor_mal = "se esperaba un número entero y hay " + _repr(v)
+            return ""
+        end
+        return v.text
+    end
+    if v != nil and v.kind == JSON_STRING
+        return dash_texto(v.text)
+    end
+    return dash_texto(json_write(v))
+end
+
+var _valor_mal: String = ""
+
+# Como lo enseña Python en sus errores (repr)
+func _repr(v: Json) -> String
+    if v == nil
+        return "None"
+    end
+    if v.kind == JSON_STRING
+        return "'" + v.text + "'"
+    end
+    if v.kind == JSON_BOOL
+        if v.flag
+            return "True"
+        end
+        return "False"
+    end
+    return json_write(v)
+end
+
+func _int(v: Json, defecto: Int) -> Int
+    if v == nil or v.kind != JSON_NUMBER
+        return defecto
+    end
+    return v.num
+end
+
+func _cajon(ruta: String) -> String
+    i = ruta.length - 1
+    while i >= 0
+        c = ruta[i:i + 1]
+        if c == "/" or c == ":"
+            return ruta[0:i + 1]
+        end
+        i = i - 1
+    end
+    return ""
+end
+
+func _base(ruta: String) -> String
+    return ruta[_cajon(ruta).length:]
+end
+
+func _sin_extension(ruta: String) -> String
+    b = _base(ruta)
+    p = -1
+    i = 0
+    while i < b.length
+        if b[i:i + 1] == "."
+            p = i
+        end
+        i = i + 1
+    end
+    if p <= 0
+        return ruta
+    end
+    return ruta[0:ruta.length - b.length + p]
+end
+
+# El nombre de la escena de otro fichero (para llamar a su función); "" con _err si no se puede leer
+func nombre_de_escena(ruta: String) -> String
+    t = file_read_text(ruta)
+    if t == nil
+        if _err == ""
+            _err = "[Errno 2] No such file or directory: '" + ruta + "'"
+        end
+        return ""
+    end
+    j = json_parse(t)
+    if j == nil
+        if _err == ""
+            _err = ruta + ": no es JSON válido (" + json_error() + ")"
+        end
+        return ""
+    end
+    if json_get_int(j, "fragua") != 1 or not es_entero(json_get(j, "fragua"))
+        if _err == ""
+            _err = ruta + ": falta \"fragua\": 1 (la versión del formato)"
+        end
+        return ""
+    end
+    if not json_has(j, "name") or not json_has(j, "root")
+        if _err == ""
+            _err = ruta + ": una escena necesita \"name\" y \"root\""
+        end
+        return ""
+    end
+    return json_get_str(j, "name")
+end
+
+struct Gen
+    ruta: String
+    dir: String
+    nombre: String
+    lineas: [String]
+    structs: [String]
+    imports: [String]
+    cuenta: Int = 0
+    rutas: {String: String}
+    camara_v: String = ""
+    camara_props: Json = nil
+end
+
+func _error(g: Gen, donde: String, msg: String)
+    if _err != ""
+        return
+    end
+    d = donde
+    if d == ""
+        d = "."
+    end
+    _err = g.ruta + ", nodo " + d + ": " + msg
+end
+
+func _var(g: Gen) -> String
+    g.cuenta = g.cuenta + 1
+    return "n#{g.cuenta}"
+end
+
+func L(g: Gen, s: String)
+    g.lineas.push("    " + s)
+end
+
+func _poner(g: Gen, v: String, p: Json, val: Json, donde: String, k: String, set: String)
+    _valor_mal = ""
+    valor = dash_valor(json_get_str(p, "type"), val)
+    if _valor_mal != ""
+        _error(g, donde, "la propiedad " + k + ": " + _valor_mal)
+        return
+    end
+    dest = set
+    if str_starts(dest, "n.")
+        dest = v + "." + dest[2:]
+    end
+    if str_contains(dest, "(V)")
+        L(g, str_replace(dest, "(V)", "(" + valor + ")"))
+    else
+        L(g, dest + " = " + valor)
+    end
+end
+
+func _comunes(g: Gen, v: String, props: Json, donde: String)
+    comunes = json_get(api, "common_props")
+    i = 0
+    while i < json_length(props)
+        k = json_name_at(props, i)
+        if k != "x" and k != "y"
+            p = json_get(comunes, k)
+            if p != nil
+                _poner(g, v, p, json_value_at(props, i), donde, k, json_get_str(p, "set"))
+            end
+        end
+        i = i + 1
+    end
+end
+
+func _importar(g: Gen, escena: String)
+    d = _sin_extension(escena) + ".dash"
+    if not g.imports.has(d)
+        g.imports.push(d)
+    end
+end
+
+func _otra(g: Gen, escena: String) -> String
+    return nombre_funcion(nombre_de_escena(g.dir + escena))
+end
+
+func _nombres(o: Json) -> String
+    t = ""
+    i = 0
+    while i < json_length(o)
+        if i > 0
+            t = t + ", "
+        end
+        t = t + json_name_at(o, i)
+        i = i + 1
+    end
+    return t
+end
+
+func nodo(g: Gen, d: Json, donde0: String, padre: String, hay_padre: Bool) -> String
+    if _err != ""
+        return ""
+    end
+    tipo = json_get_str(d, "type")
+    nombre = json_get_str(d, "name")
+    if nombre == ""
+        _error(g, donde0, "le falta \"name\"")
+        return ""
+    end
+    donde = nombre
+    if donde0 != ""
+        donde = donde0 + "/" + nombre
+    end
+    props = json_get(d, "props")
+    if props == nil
+        props = json_object()
+    end
+    jx = json_get(props, "x")
+    jy = json_get(props, "y")
+    if jx != nil and not es_entero(jx)
+        _error(g, donde, "la propiedad x: se esperaba un número entero y hay " + _repr(jx))
+        return ""
+    end
+    if jy != nil and not es_entero(jy)
+        _error(g, donde, "la propiedad y: se esperaba un número entero y hay " + _repr(jy))
+        return ""
+    end
+    x = _int(jx, 0)
+    y = _int(jy, 0)
+    v = _var(g)
+    n = dash_texto(nombre)
+    if tipo == "Instance"
+        escena = json_get_str(d, "scene")
+        if escena == ""
+            _error(g, donde, "una Instance necesita \"scene\" (el fichero .escena)")
+            return ""
+        end
+        f = _otra(g, escena)
+        _importar(g, escena)
+        L(g, v + " = " + f + "()")
+        L(g, v + ".name = " + n)
+        if x != 0 or y != 0
+            L(g, v + ".set_pos(#{x}, #{y})")
+        end
+        _comunes(g, v, props, donde)
+    else
+        info = json_get(json_get(api, "nodes"), tipo)
+        if info == nil
+            _error(g, donde, "el tipo '" + tipo + "' no existe; los que hay: " + _nombres(json_get(api, "nodes")) + ", Instance")
+            return ""
+        end
+        ip = json_get(info, "props")
+        comunes = json_get(api, "common_props")
+        i = 0
+        while i < json_length(props)
+            k = json_name_at(props, i)
+            if json_get(ip, k) == nil and json_get(comunes, k) == nil and not (tipo == "StaticBody2D" and k == "mask")
+                t = _nombres(ip)
+                if t != ""
+                    t = t + ", "
+                end
+                _error(g, donde, tipo + " no tiene la propiedad '" + k + "'; tiene: " + t + _nombres(comunes))
+                return ""
+            end
+            i = i + 1
+        end
+        crear(g, v, tipo, n, x, y, props, donde)
+        _comunes(g, v, props, donde)
+        i = 0
+        while i < json_length(ip)
+            k = json_name_at(ip, i)
+            p = json_value_at(ip, i)
+            if json_has(props, k) and json_has(p, "set")
+                _poner(g, v, p, json_get(props, k), donde, k, json_get_str(p, "set"))
+            end
+            i = i + 1
+        end
+    end
+    grupos = json_get(d, "groups")
+    i = 0
+    while i < json_length(grupos)
+        L(g, v + ".add_to_group(" + dash_texto(json_str(json_at(grupos, i))) + ")")
+        i = i + 1
+    end
+    if json_get_str(d, "script") != ""
+        L(g, v + ".script = " + json_get_str(d, "script") + "()")
+    end
+    bs = json_get(d, "behaviors")
+    i = 0
+    while i < json_length(bs)
+        comportamiento(g, v, json_at(bs, i), donde)
+        i = i + 1
+    end
+    if json_length(json_get(d, "events")) > 0
+        eventos(g, v, json_get(d, "events"), donde)
+    end
+    ruta_rel = "."
+    p = str_find(donde, "/")
+    if p >= 0
+        ruta_rel = donde[p + 1:]
+    end
+    g.rutas[ruta_rel] = v
+    if hay_padre
+        L(g, padre + ".add_child(" + v + ")")
+    end
+    hs = json_get(d, "children")
+    i = 0
+    while i < json_length(hs)
+        nodo(g, json_at(hs, i), donde, v, true)
+        i = i + 1
+    end
+    if tipo == "TileMap" and json_length(json_get(props, "spawn")) > 0
+        dest = v
+        if hay_padre
+            dest = padre
+        end
+        spawn(g, v, json_get(props, "spawn"), dest)
+    end
+    return v
+end
+
+func crear(g: Gen, v: String, tipo: String, n: String, x: Int, y: Int, props: Json, donde: String)
+    pos = "#{x}, #{y}"
+    if tipo == "Node"
+        L(g, v + " = new_node(" + n + ")")
+        if x != 0 or y != 0
+            L(g, v + ".set_pos(" + pos + ")")
+        end
+    elif tipo == "Node2D"
+        L(g, v + " = new_node2d(" + n + ", " + pos + ")")
+    elif tipo == "Sprite2D" or tipo == "AnimatedSprite2D"
+        if json_get_str(props, "image") == ""
+            _error(g, donde, "un " + tipo + " necesita \"image\" (un IFF)")
+            return
+        end
+        f = "new_sprite2d"
+        if tipo == "AnimatedSprite2D"
+            f = "new_animated_sprite2d"
+        end
+        L(g, v + " = " + f + "(" + n + ", image_cached(" + dash_texto(json_get_str(props, "image")) + "), " + pos + ")")
+        off = json_get(props, "offset")
+        if json_length(off) >= 2
+            L(g, v + ".sprite.ox = #{json_num(json_at(off, 0))}")
+            L(g, v + ".sprite.oy = #{json_num(json_at(off, 1))}")
+        end
+        an = json_get(props, "animations")
+        i = 0
+        while i < json_length(an)
+            a = json_value_at(an, i)
+            fr = json_get(a, "frames")
+            if json_length(fr) == 0
+                _error(g, donde, "la animación '" + json_name_at(an, i) + "' no tiene \"frames\"")
+                return
+            end
+            lista = ""
+            k = 0
+            while k < json_length(fr)
+                if k > 0
+                    lista = lista + ", "
+                end
+                lista = lista + "#{json_num(json_at(fr, k))}"
+                k = k + 1
+            end
+            bucle = "true"
+            if json_has(a, "loop") and not json_true(json_get(a, "loop"))
+                bucle = "false"
+            end
+            L(g, "add_animation(" + v + ", " + dash_texto(json_name_at(an, i)) + ", [" + lista + "], #{_int(json_get(a, "speed"), 6)}, " + bucle + ")")
+            i = i + 1
+        end
+        auto = json_get_str(props, "autoplay")
+        if auto != ""
+            if json_get(an, auto) == nil
+                _error(g, donde, "autoplay '" + auto + "' no es ninguna de sus animaciones")
+                return
+            end
+            L(g, v + ".play(" + dash_texto(auto) + ")")
+        end
+    elif tipo == "HardwareSprite2D"
+        L(g, v + " = new_hw_sprite2d(" + n + ", " + dash_texto(json_get_str(props, "image")) + ", " + pos + ")")
+    elif tipo == "CollisionShape2D"
+        if json_has(props, "circle")
+            c = json_get(props, "circle")
+            L(g, v + " = new_shape_circle(" + n + ", #{json_num(json_at(c, 0))}, #{json_num(json_at(c, 1))}, #{json_num(json_at(c, 2))})")
+        else
+            r = json_get(props, "rect")
+            if r == nil
+                L(g, v + " = new_shape_rect(" + n + ", 0, 0, 16, 16)")
+            else
+                L(g, v + " = new_shape_rect(" + n + ", #{json_num(json_at(r, 0))}, #{json_num(json_at(r, 1))}, #{json_num(json_at(r, 2))}, #{json_num(json_at(r, 3))})")
+            end
+        end
+    elif tipo == "Body2D"
+        L(g, v + " = new_body2d(" + n + ", " + pos + ")")
+    elif tipo == "StaticBody2D"
+        L(g, v + " = new_static_body2d(" + n + ", " + pos + ")")
+    elif tipo == "Area2D"
+        L(g, v + " = new_area2d(" + n + ", " + pos + ")")
+    elif tipo == "TileMap"
+        fichero = json_get_str(props, "file")
+        if fichero == ""
+            _error(g, donde, "un TileMap necesita \"file\" (un .fmap)")
+            return
+        end
+        if json_get_str(props, "tileset") != ""
+            L(g, v + " = new_tilemap_with(" + n + ", " + dash_texto(fichero) + ", " + dash_texto(json_get_str(props, "tileset")) + ")")
+        else
+            L(g, v + " = new_tilemap(" + n + ", " + dash_texto(fichero) + ")")
+        end
+        L(g, "if " + v + " == nil")
+        L(g, "    Print " + dash_texto("Fragua: the map " + fichero + " (or its tileset) does not load"))
+        L(g, "    return n1")
+        L(g, "end")
+        if x != 0 or y != 0
+            L(g, v + ".set_pos(" + pos + ")")
+        end
+    elif tipo == "Camera2D"
+        L(g, v + " = new_camera2d(" + n + ")")
+        g.camara_v = v
+        g.camara_props = props
+    elif tipo == "Label"
+        L(g, v + " = new_label(" + n + ", " + pos + ", " + dash_texto(json_get_str(props, "text")) + ", #{_int(json_get(props, "pen"), 1)}, #{_int(json_get(props, "bg"), 0)})")
+    elif tipo == "Timer"
+        uno = "false"
+        if json_get_bool(props, "one_shot")
+            uno = "true"
+        end
+        L(g, v + " = new_timer(" + n + ", #{_int(json_get(props, "wait"), 50)}, " + uno + ")")
+    elif tipo == "AudioPlayer"
+        L(g, v + " = new_audio(" + n + ", " + dash_texto(json_get_str(props, "file")) + ", #{_int(json_get(props, "channel"), -1)})")
+    elif tipo == "Particles2D"
+        L(g, v + " = new_particles2d(" + n + ", " + pos + ", #{_int(json_get(props, "amount"), 8)}, #{_int(json_get(props, "pen"), 1)})")
+    end
+end
+
+func comportamiento(g: Gen, v: String, b: Json, donde: String)
+    tipo = json_get_str(b, "type")
+    info = json_get(json_get(api, "behaviors"), tipo)
+    if info == nil
+        _error(g, donde, "el comportamiento '" + tipo + "' no existe; los que hay: " + _nombres(json_get(api, "behaviors")))
+        return
+    end
+    bv = "b" + _var(g)[1:]
+    L(g, bv + " = " + tipo + "()")
+    props = json_get(b, "props")
+    ip = json_get(info, "props")
+    i = 0
+    while i < json_length(props)
+        k = json_name_at(props, i)
+        p = json_get(ip, k)
+        if p == nil
+            _error(g, donde, tipo + " no tiene la propiedad '" + k + "'; tiene: " + _nombres(ip))
+            return
+        end
+        _poner(g, bv, p, json_value_at(props, i), donde, k, "n." + k)
+        i = i + 1
+    end
+    L(g, v + ".add_behavior(" + bv + ")")
+end
+
+func spawn(g: Gen, mapa: String, sp: Json, dest: String)
+    i = 0
+    while i < json_length(sp)
+        escena = json_str(json_value_at(sp, i))
+        f = _otra(g, escena)
+        _importar(g, escena)
+        L(g, "for o in map_objects(" + mapa + ", " + dash_texto(json_name_at(sp, i)) + ")")
+        L(g, "    s = " + f + "()")
+        L(g, "    s.set_pos(map_object_x(" + mapa + ", o), map_object_y(" + mapa + ", o))")
+        L(g, "    " + dest + ".add_child(s)")
+        L(g, "end")
+        i = i + 1
+    end
+end
+
+# --- Eventos con acciones ---
+
+func eventos(g: Gen, v: String, evs: Json, donde: String)
+    nodo_n = donde
+    p = str_find(donde, "/")
+    while p >= 0
+        nodo_n = nodo_n[p + 1:]
+        p = str_find(nodo_n, "/")
+    end
+    nombre = ""
+    if nodo_n == g.nombre
+        nombre = _trozo_struct(g.nombre) + "Events"
+    else
+        nombre = _trozo_struct(g.nombre) + _trozo_struct(nodo_n) + "Events"
+    end
+    var cuerpo: [String] = []
+    i = 0
+    while i < json_length(evs)
+        e = json_at(evs, i)
+        sig = json_get_str(e, "signal")
+        if sig == ""
+            _error(g, donde, "un evento necesita \"signal\"")
+            return
+        end
+        cond = "name == " + dash_texto(sig)
+        if json_get_str(e, "if_group") != ""
+            cond = cond + " and other != nil and other.is_in_group(" + dash_texto(json_get_str(e, "if_group")) + ")"
+        end
+        if json_get_str(e, "if") != ""
+            cond = cond + " and (" + json_get_str(e, "if") + ")"
+        end
+        cuerpo.push("        if " + cond)
+        acs = json_get(e, "actions")
+        k = 0
+        while k < json_length(acs)
+            for l in accion(g, json_at(acs, k), donde)
+                cuerpo.push("            " + l)
+            end
+            k = k + 1
+        end
+        cuerpo.push("            self.fired = self.fired + 1")
+        cuerpo.push("        end")
+        i = i + 1
+    end
+    s = "# The events of " + nodo_n + " in the scene " + g.nombre + "\nstruct " + nombre + ": Script\n"
+    s = s + "    fired: Int = 0                # events that happened\n\n"
+    s = s + "    func ready(n: Node)\n    end\n\n    func process(n: Node, delta: Int)\n    end\n\n"
+    s = s + "    func physics_process(n: Node)\n    end\n\n"
+    s = s + "    func on_signal(n: Node, name: String, from: Node, data: Int)\n        other = node_by_id(data)"
+    for l in cuerpo
+        s = s + "\n" + l
+    end
+    s = s + "\n    end\nend"
+    g.structs.push(s)
+    L(g, v + ".add_behavior(" + nombre + "())")
+end
+
+func accion(g: Gen, a: Json, donde: String) -> [String]
+    var r: [String] = []
+    hacer = json_get_str(a, "do")
+    if json_get(json_get(api, "actions"), hacer) == nil
+        _error(g, donde, "la acción '" + hacer + "' no existe; las que hay: " + _nombres(json_get(api, "actions")))
+        return r
+    end
+    obj = "n"
+    t = json_get_str(a, "target")
+    if t == "other"
+        obj = "other"
+    elif t != ""
+        obj = "n.get_node(" + dash_texto(t) + ")"
+    end
+    if hacer == "add"
+        r.push("game_add(" + dash_texto(json_get_str(a, "var")) + ", #{_int(json_get(a, "value"), 1)})")
+    elif hacer == "set"
+        r.push("game_set(" + dash_texto(json_get_str(a, "var")) + ", #{_int(json_get(a, "value"), 0)})")
+    elif hacer == "sound"
+        r.push("play_sound(" + dash_texto(json_get_str(a, "file")) + ")")
+    elif hacer == "music"
+        r.push("play_music(" + dash_texto(json_get_str(a, "file")) + ")")
+    elif hacer == "destroy"
+        if obj == "other"
+            r.push("if other != nil")
+            r.push("    other.queue_free()")
+            r.push("end")
+        else
+            r.push(obj + ".queue_free()")
+        end
+    elif hacer == "emit"
+        r.push("n.emit(" + dash_texto(json_get_str(a, "signal")) + ", #{_int(json_get(a, "data"), 0)})")
+    elif hacer == "damage"
+        r.push("send_signal(other, \"damage\", n, #{_int(json_get(a, "value"), 1)})")
+    elif hacer == "spawn"
+        f = _otra(g, json_get_str(a, "scene"))
+        _importar(g, json_get_str(a, "scene"))
+        r.push("spawn(n, " + f + "(), #{_int(json_get(a, "x"), 0)}, #{_int(json_get(a, "y"), 0)})")
+    elif hacer == "play"
+        r.push(obj + ".play(" + dash_texto(json_get_str(a, "anim")) + ")")
+    elif hacer == "start"
+        r.push(obj + ".start()")
+    elif hacer == "show"
+        r.push(obj + ".visible = true")
+    elif hacer == "hide"
+        r.push(obj + ".visible = false")
+    elif hacer == "change_scene"
+        f = _otra(g, json_get_str(a, "scene"))
+        _importar(g, json_get_str(a, "scene"))
+        r.push("change_scene(" + f + "())")
+    elif hacer == "quit"
+        r.push("quit()")
+    elif hacer == "code"
+        for l in str_split(json_get_str(a, "dash"), "\n")
+            r.push(l)
+        end
+    end
+    return r
+end
+
+# El .dash de una escena; "" con _err si no se pudo
+func generar(ruta: String) -> String
+    _err = ""
+    t = file_read_text(ruta)
+    if t == nil
+        _err = ruta + ": no se puede leer"
+        return ""
+    end
+    esc = json_parse(t)
+    if esc == nil
+        _err = ruta + ": no es JSON válido (" + json_error() + ")"
+        return ""
+    end
+    if json_get_int(esc, "fragua") != 1 or not es_entero(json_get(esc, "fragua"))
+        _err = ruta + ": falta \"fragua\": 1 (la versión del formato)"
+        return ""
+    end
+    if not json_has(esc, "name") or not json_has(esc, "root")
+        _err = ruta + ": una escena necesita \"name\" y \"root\""
+        return ""
+    end
+    var ls: [String] = []
+    var ss: [String] = []
+    var im: [String] = []
+    var rs: {String: String} = {}
+    g = Gen(ruta, _cajon(ruta), json_get_str(esc, "name"), ls, ss, im, 0, rs)
+    proy = json_get_str(esc, "projection")
+    if json_has(esc, "projection") and proy != "flat" and proy != "iso"
+        _err = ruta + ": \"projection\" es \"flat\" o \"iso\", no " + _repr(json_get(esc, "projection"))
+        return ""
+    end
+    if proy == "iso"
+        L(g, "set_isometric(true)")
+    end
+    raiz = nodo(g, json_get(esc, "root"), "", "", false)
+    if _err != ""
+        return ""
+    end
+    if g.camara_v != ""
+        v = g.camara_v
+        props = g.camara_props
+        if json_get_str(props, "target") != ""
+            L(g, v + ".camera.target = " + raiz + ".get_node(" + dash_texto(json_get_str(props, "target")) + ")")
+        end
+        lim = json_get(props, "limits")
+        if lim == nil or json_str(lim) == "map"
+            L(g, "if fragua_first_map(" + raiz + ") != nil")
+            L(g, "    " + v + ".camera.limit_w = map_pixel_width(fragua_first_map(" + raiz + "))")
+            L(g, "    " + v + ".camera.limit_h = map_pixel_height(fragua_first_map(" + raiz + "))")
+            L(g, "end")
+        elif json_length(lim) >= 2
+            L(g, v + ".camera.limit_w = #{json_num(json_at(lim, 0))}")
+            L(g, v + ".camera.limit_h = #{json_num(json_at(lim, 1))}")
+        end
+    end
+    cs = json_get(esc, "connections")
+    i = 0
+    while i < json_length(cs)
+        c = json_at(cs, i)
+        if not json_has(c, "from") or not json_has(c, "signal") or not json_has(c, "to")
+            _err = ruta + ": una conexión necesita \"from\", \"signal\" y \"to\""
+            return ""
+        end
+        de = g.rutas.get(json_get_str(c, "from"), "")
+        a = g.rutas.get(json_get_str(c, "to"), "")
+        if de == "" or a == ""
+            falta = json_get_str(c, "to")
+            if de == ""
+                falta = json_get_str(c, "from")
+            end
+            _err = ruta + ": la conexión " + json_get_str(c, "from") + " -> " + json_get_str(c, "to") + ": no hay nodo '" + falta + "'"
+            return ""
+        end
+        L(g, de + ".connect(" + dash_texto(json_get_str(c, "signal")) + ", " + a + ")")
+        i = i + 1
+    end
+    L(g, "return " + raiz)
+    out = "# Generated by Fragua (tools/escena.py) from " + _base(ruta) + ": edit the scene, not this file.\n\n"
+    for im2 in g.imports
+        out = out + "import \"" + im2 + "\"\n"
+    end
+    if g.imports.length > 0
+        out = out + "\n"
+    end
+    for s in g.structs
+        out = out + s + "\n\n"
+    end
+    out = out + "# The scene " + g.nombre + ": a new tree each call\n"
+    out = out + "func " + nombre_funcion(g.nombre) + "() -> Node\n"
+    for l in g.lineas
+        out = out + l + "\n"
+    end
+    return out + "end\n"
+end
+
+func leer_api(ruta: String) -> Bool
+    t = file_read_text(ruta)
+    if t == nil
+        return false
+    end
+    api = json_parse(t)
+    return api != nil
+end
+
+Main
+    var rutas: [String] = []
+    salida = false
+    solo = false
+    ruta_api = ""
+    i = 0
+    while i < arg_count()
+        a = arg(i)
+        u = str_upper(a)
+        if u == "STDOUT" or u == "--STDOUT"
+            salida = true
+        elif u == "CHECK" or u == "--CHECK"
+            solo = true
+        elif (u == "API" or u == "--API") and i + 1 < arg_count()
+            i = i + 1
+            ruta_api = arg(i)
+        else
+            rutas.push(a)
+        end
+        i = i + 1
+    end
+    if rutas.length == 0
+        Print "Escena: convierte una escena de Fragua (.escena) en su .dash."
+        Print "  Escena [STDOUT] [CHECK] [API fragua.json] nivel1.escena [...]"
+        program_exit(5)
+    end
+    hay = false
+    if ruta_api != ""
+        hay = leer_api(ruta_api)
+    else
+        for r in ["PROGDIR:fragua.json", "PROGDIR:/api/fragua.json", "PROGDIR:api/fragua.json"]
+            if not hay
+                hay = leer_api(r)
+            end
+        end
+    end
+    if not hay
+        Print "escena: no encuentro api/fragua.json (di dónde con API)"
+        program_exit(10)
+    end
+    mal = 0
+    for r in rutas
+        texto = generar(r)
+        if _err != ""
+            Print "escena: " + _err
+            mal = mal + 1
+        elif salida
+            Print texto[0:texto.length - 1]
+        elif not solo
+            if not file_write_text(_sin_extension(r) + ".dash", texto)
+                Print "escena: no se puede escribir " + _sin_extension(r) + ".dash"
+                mal = mal + 1
+            end
+        end
+    end
+    if mal > 0
+        program_exit(10)
+    end
+end

@@ -8,6 +8,8 @@
    "default": 0,
    "es": "Posición x, desde el padre (píxeles)",
    "en": "x position, from the parent (pixels)",
+   "name_es": "posición x",
+   "name_en": "x position",
    "min": -32768,
    "max": 32767,
    "set": "n.x"
@@ -17,6 +19,8 @@
    "default": 0,
    "es": "Posición y, desde el padre",
    "en": "y position, from the parent",
+   "name_es": "posición y",
+   "name_en": "y position",
    "min": -32768,
    "max": 32767,
    "set": "n.y"
@@ -26,6 +30,8 @@
    "default": 0,
    "es": "Orden de dibujo: más alto, delante",
    "en": "Drawing order: higher, in front",
+   "name_es": "capa de dibujo",
+   "name_en": "drawing layer",
    "min": -100,
    "max": 100,
    "set": "n.set_z_index(V)"
@@ -35,6 +41,8 @@
    "default": true,
    "es": "Se ve (con sus hijos)",
    "en": "Shown (with its children)",
+   "name_es": "se ve",
+   "name_en": "visible",
    "set": "n.visible"
   },
   "ui": {
@@ -42,6 +50,8 @@
    "default": false,
    "es": "En coordenadas de pantalla: la cámara no lo mueve (marcador, menús)",
    "en": "In screen coordinates: the camera does not move it (score, menus)",
+   "name_es": "de la interfaz",
+   "name_en": "interface",
    "set": "n.ui"
   },
   "paused": {
@@ -49,6 +59,8 @@
    "default": false,
    "es": "Sin process, physics_process ni comportamientos",
    "en": "No process, physics_process or behaviours",
+   "name_es": "en pausa",
+   "name_en": "paused",
    "set": "n.paused"
   }
  },
@@ -57,6 +69,8 @@
    "new": "new_node(name)",
    "es": "Un nodo sin más: agrupa a otros (la raíz de un nivel).",
    "en": "A plain node: groups others (the root of a level).",
+   "name_es": "nodo",
+   "name_en": "node",
    "props": {},
    "signals": []
   },
@@ -64,6 +78,8 @@
    "new": "new_node2d(name, x, y)",
    "es": "Un nodo con posición: sus hijos se mueven con él.",
    "en": "A node with a position: its children move with it.",
+   "name_es": "nodo 2D",
+   "name_en": "2D node",
    "props": {},
    "signals": []
   },
@@ -71,18 +87,24 @@
    "new": "new_sprite2d(name, image, x, y)",
    "es": "Una imagen (un BOB) con el color 0 transparente; su esquina de arriba a la izquierda en el nodo.",
    "en": "A picture (a BOB) with colour 0 transparent; its top left corner at the node.",
+   "name_es": "imagen",
+   "name_en": "sprite",
    "props": {
     "image": {
      "type": "Image",
      "default": "",
      "es": "Fichero IFF del editor de sprites de Forja",
-     "en": "IFF file of Forja's sprite editor"
+     "en": "IFF file of Forja's sprite editor",
+     "name_es": "imagen",
+     "name_en": "picture"
     },
     "frame": {
      "type": "Int",
      "default": 0,
      "es": "Fotograma que enseña",
      "en": "Frame shown",
+     "name_es": "fotograma",
+     "name_en": "frame",
      "min": 0,
      "max": 255,
      "set": "n.sprite.frame"
@@ -94,7 +116,9 @@
       0
      ],
      "es": "Desplazamiento de la imagen desde el nodo",
-     "en": "Offset of the picture from the node"
+     "en": "Offset of the picture from the node",
+     "name_es": "desplazamiento",
+     "name_en": "offset"
     }
    },
    "signals": []
@@ -103,24 +127,32 @@
    "new": "new_animated_sprite2d(name, image, x, y)",
    "es": "Una imagen con animaciones con nombre (fotogramas y velocidad). play(\"walk\").",
    "en": "A picture with named animations (frames and speed). play(\"walk\").",
+   "name_es": "imagen animada",
+   "name_en": "animated sprite",
    "props": {
     "image": {
      "type": "Image",
      "default": "",
      "es": "Fichero IFF con los fotogramas",
-     "en": "IFF file with the frames"
+     "en": "IFF file with the frames",
+     "name_es": "imagen",
+     "name_en": "picture"
     },
     "animations": {
      "type": "Animations",
      "default": {},
      "es": "Animaciones: nombre -> fotogramas, velocidad (fotogramas de vídeo por fotograma) y si se repite",
-     "en": "Animations: name -> frames, speed (video frames a frame) and looping"
+     "en": "Animations: name -> frames, speed (video frames a frame) and looping",
+     "name_es": "animaciones",
+     "name_en": "animations"
     },
     "autoplay": {
      "type": "String",
      "default": "",
      "es": "Animación que suena al empezar",
-     "en": "Animation playing at the start"
+     "en": "Animation playing at the start",
+     "name_es": "al empezar",
+     "name_en": "autoplay"
     },
     "offset": {
      "type": "Point",
@@ -129,7 +161,9 @@
       0
      ],
      "es": "Desplazamiento de la imagen",
-     "en": "Offset of the picture"
+     "en": "Offset of the picture",
+     "name_es": "desplazamiento",
+     "name_en": "offset"
     }
    },
    "signals": [
@@ -144,18 +178,24 @@
    "new": "new_hw_sprite2d(name, file, x, y)",
    "es": "Un sprite de hardware: no cuesta CPU; 16 píxeles de ancho, 3 colores, como mucho 7.",
    "en": "A hardware sprite: costs no CPU; 16 pixels wide, 3 colours, at most 7.",
+   "name_es": "sprite de hardware",
+   "name_en": "hardware sprite",
    "props": {
     "image": {
      "type": "Image",
      "default": "",
      "es": "IFF con fotogramas de 16 de ancho",
-     "en": "IFF with frames 16 wide"
+     "en": "IFF with frames 16 wide",
+     "name_es": "imagen",
+     "name_en": "picture"
     },
     "frame": {
      "type": "Int",
      "default": 0,
      "es": "Fotograma",
      "en": "Frame",
+     "name_es": "fotograma",
+     "name_en": "frame",
      "min": 0,
      "max": 255,
      "set": "n.sprite.frame"
@@ -167,6 +207,8 @@
    "new": "new_shape_rect(name, x, y, w, h) / new_shape_circle(name, x, y, r)",
    "es": "La forma de choque de su padre (Body2D o Area2D): una caja o un círculo.",
    "en": "The collision shape of its parent (Body2D or Area2D): a box or a circle.",
+   "name_es": "forma de choque",
+   "name_en": "collision shape",
    "props": {
     "rect": {
      "type": "Rect",
@@ -177,13 +219,17 @@
       16
      ],
      "es": "Caja: x, y, ancho, alto",
-     "en": "Box: x, y, width, height"
+     "en": "Box: x, y, width, height",
+     "name_es": "caja",
+     "name_en": "box"
     },
     "circle": {
      "type": "Circle",
      "default": null,
      "es": "Círculo: x, y del centro y radio",
-     "en": "Circle: centre x, y and radius"
+     "en": "Circle: centre x, y and radius",
+     "name_es": "círculo",
+     "name_en": "circle"
     }
    },
    "signals": []
@@ -192,30 +238,40 @@
    "new": "new_body2d(name, x, y)",
    "es": "Un cuerpo que se mueve con move_and_slide() y se para en las paredes del mapa y en los cuerpos sólidos.",
    "en": "A body that moves with move_and_slide() and stops at the map's walls and at solid bodies.",
+   "name_es": "cuerpo",
+   "name_en": "body",
    "props": {
     "layer": {
      "type": "Int",
      "default": 1,
      "es": "Capas en las que está (bits)",
      "en": "Layers it is in (bits)",
+     "name_es": "capas",
+     "name_en": "layers",
      "min": 0,
      "max": 65535,
-     "set": "n.body.layer"
+     "set": "n.body.layer",
+     "control": "bits"
     },
     "mask": {
      "type": "Int",
      "default": 1,
      "es": "Capas de los cuerpos sólidos con los que choca",
      "en": "Layers of the solid bodies it stops at",
+     "name_es": "choca con",
+     "name_en": "collides with",
      "min": 0,
      "max": 65535,
-     "set": "n.body.mask"
+     "set": "n.body.mask",
+     "control": "bits"
     },
     "collide_map": {
      "type": "Bool",
      "default": true,
      "es": "Choca con el mapa de tiles",
      "en": "Collides with the tile map",
+     "name_es": "choca con el mapa",
+     "name_en": "collides with the map",
      "set": "n.body.collide_map"
     },
     "solid": {
@@ -223,6 +279,8 @@
      "default": false,
      "es": "Los demás cuerpos se paran en él",
      "en": "Other bodies stop at it",
+     "name_es": "sólido",
+     "name_en": "solid",
      "set": "n.body.solid"
     },
     "bounce": {
@@ -230,6 +288,8 @@
      "default": 0,
      "es": "Rebote: 0 se para, 1 vuelve igual de rápido",
      "en": "Bounce: 0 stops, 1 comes back as fast",
+     "name_es": "rebote",
+     "name_en": "bounce",
      "min": 0,
      "max": 1,
      "set": "n.body.bounce"
@@ -252,15 +312,20 @@
    "new": "new_static_body2d(name, x, y)",
    "es": "Un cuerpo que no se mueve solo y para a los demás (pared, caja, plataforma móvil).",
    "en": "A body that does not move by itself and stops the others (wall, crate, moving platform).",
+   "name_es": "cuerpo fijo",
+   "name_en": "static body",
    "props": {
     "layer": {
      "type": "Int",
      "default": 1,
      "es": "Capas en las que está (bits)",
      "en": "Layers it is in (bits)",
+     "name_es": "capas",
+     "name_en": "layers",
      "min": 0,
      "max": 65535,
-     "set": "n.body.layer"
+     "set": "n.body.layer",
+     "control": "bits"
     }
    },
    "signals": []
@@ -269,30 +334,40 @@
    "new": "new_area2d(name, x, y)",
    "es": "Una zona que avisa de quién entra y sale; no empuja.",
    "en": "A zone that tells who comes in and goes out; it does not push.",
+   "name_es": "área",
+   "name_en": "area",
    "props": {
     "layer": {
      "type": "Int",
      "default": 1,
      "es": "Capas en las que está",
      "en": "Layers it is in",
+     "name_es": "capas",
+     "name_en": "layers",
      "min": 0,
      "max": 65535,
-     "set": "n.area.layer"
+     "set": "n.area.layer",
+     "control": "bits"
     },
     "mask": {
      "type": "Int",
      "default": 1,
      "es": "Capas de lo que ve",
      "en": "Layers of what it sees",
+     "name_es": "choca con",
+     "name_en": "collides with",
      "min": 0,
      "max": 65535,
-     "set": "n.area.mask"
+     "set": "n.area.mask",
+     "control": "bits"
     },
     "monitoring": {
      "type": "Bool",
      "default": true,
      "es": "Mira quién entra",
      "en": "Watches who comes in",
+     "name_es": "vigila",
+     "name_en": "monitoring",
      "set": "n.area.monitoring"
     }
    },
@@ -323,31 +398,41 @@
    "new": "new_tilemap(name, file)",
    "es": "Un mapa del editor de mapas de Forja (.fmap): sus capas se pintan en el fondo; la capa de choques para a los cuerpos.",
    "en": "A map of Forja's map editor (.fmap): its layers are painted on the background; the collision layer stops bodies.",
+   "name_es": "mapa de tiles",
+   "name_en": "tile map",
    "props": {
     "file": {
      "type": "Map",
      "default": "",
      "es": "Fichero .fmap",
-     "en": ".fmap file"
+     "en": ".fmap file",
+     "name_es": "fichero",
+     "name_en": "file"
     },
     "tileset": {
      "type": "Image",
      "default": "",
      "es": "Otro tileset (si no, el del mapa)",
-     "en": "Another tileset (if not, the map's)"
+     "en": "Another tileset (if not, the map's)",
+     "name_es": "tileset",
+     "name_en": "tileset"
     },
     "iso": {
      "type": "Bool",
      "default": false,
      "es": "Isométrico: tiles en rombo",
      "en": "Isometric: diamond tiles",
+     "name_es": "isométrico",
+     "name_en": "isometric",
      "set": "n.map.iso"
     },
     "spawn": {
      "type": "Spawn",
      "default": {},
      "es": "Clase de objeto del mapa -> escena que se pone en su sitio",
-     "en": "Kind of map object -> scene put in its place"
+     "en": "Kind of map object -> scene put in its place",
+     "name_es": "objetos del mapa",
+     "name_en": "map objects"
     }
    },
    "signals": []
@@ -356,18 +441,24 @@
    "new": "new_camera2d(name)",
    "es": "La cámara: sigue a un nodo, una pantalla cada vez, dentro de sus límites.",
    "en": "The camera: follows a node, a screen at a time, within its limits.",
+   "name_es": "cámara",
+   "name_en": "camera",
    "props": {
     "target": {
      "type": "NodePath",
      "default": "",
      "es": "Ruta del nodo que sigue",
-     "en": "Path of the node it follows"
+     "en": "Path of the node it follows",
+     "name_es": "sigue a",
+     "name_en": "follows"
     },
     "limits": {
      "type": "Limits",
      "default": "map",
      "es": "Tamaño del mundo, o \"map\": el del primer mapa",
-     "en": "Size of the world, or \"map\": the first map's"
+     "en": "Size of the world, or \"map\": the first map's",
+     "name_es": "límites",
+     "name_en": "limits"
     }
    },
    "signals": []
@@ -376,18 +467,24 @@
    "new": "new_label(name, x, y, text, pen, bg)",
    "es": "Un texto. Con bg >= 0 se pinta en el fondo solo al cambiar (barato).",
    "en": "A text. With bg >= 0 it is painted on the background only when it changes (cheap).",
+   "name_es": "texto",
+   "name_en": "label",
    "props": {
     "text": {
      "type": "String",
      "default": "",
      "es": "El texto",
-     "en": "The text"
+     "en": "The text",
+     "name_es": "texto",
+     "name_en": "text"
     },
     "pen": {
      "type": "Color",
      "default": 1,
      "es": "Color del texto",
      "en": "Text colour",
+     "name_es": "color",
+     "name_en": "colour",
      "min": 0,
      "max": 255
     },
@@ -396,6 +493,8 @@
      "default": 0,
      "es": "Color de la caja (-1: encima en cada fotograma)",
      "en": "Box colour (-1: on top every frame)",
+     "name_es": "fondo",
+     "name_en": "background",
      "min": -1,
      "max": 255
     },
@@ -404,6 +503,8 @@
      "default": "",
      "es": "Variable del juego que enseña",
      "en": "Game variable it shows",
+     "name_es": "enseña la variable",
+     "name_en": "shows the variable",
      "set": "n.label.bind"
     },
     "prefix": {
@@ -411,6 +512,8 @@
      "default": "",
      "es": "Texto delante del valor",
      "en": "Text before the value",
+     "name_es": "delante",
+     "name_en": "prefix",
      "set": "n.label.prefix"
     }
    },
@@ -420,12 +523,16 @@
    "new": "new_timer(name, wait, one_shot)",
    "es": "Avisa (timeout) al cabo de un tiempo, una vez o siempre.",
    "en": "Says timeout after a while, once or again and again.",
+   "name_es": "temporizador",
+   "name_en": "timer",
    "props": {
     "wait": {
      "type": "Int",
      "default": 50,
      "es": "Fotogramas de vídeo (50 son un segundo)",
      "en": "Video frames (50 are a second)",
+     "name_es": "espera",
+     "name_en": "wait",
      "min": 1,
      "max": 100000
     },
@@ -433,13 +540,17 @@
      "type": "Bool",
      "default": false,
      "es": "Una vez",
-     "en": "Once"
+     "en": "Once",
+     "name_es": "una vez",
+     "name_en": "one shot"
     },
     "autostart": {
      "type": "Bool",
      "default": false,
      "es": "Empieza al entrar en el árbol",
      "en": "Starts when it enters the tree",
+     "name_es": "solo al empezar",
+     "name_en": "autostart",
      "set": "n.timer.autostart"
     }
    },
@@ -455,18 +566,24 @@
    "new": "new_audio(name, file, channel)",
    "es": "Un efecto de sonido (8SVX): play() lo suena.",
    "en": "A sound effect (8SVX): play() sounds it.",
+   "name_es": "sonido",
+   "name_en": "audio player",
    "props": {
     "file": {
      "type": "Sound",
      "default": "",
      "es": "Fichero 8SVX",
-     "en": "8SVX file"
+     "en": "8SVX file",
+     "name_es": "fichero",
+     "name_en": "file"
     },
     "channel": {
      "type": "Int",
      "default": -1,
      "es": "Canal 0 a 3 (-1: el primero libre)",
      "en": "Channel 0 to 3 (-1: the first free one)",
+     "name_es": "canal",
+     "name_en": "channel",
      "min": -1,
      "max": 3
     },
@@ -475,6 +592,8 @@
      "default": 64,
      "es": "Volumen",
      "en": "Volume",
+     "name_es": "volumen",
+     "name_en": "volume",
      "min": 0,
      "max": 64,
      "set": "n.audio.volume"
@@ -486,12 +605,16 @@
    "new": "new_particles2d(name, x, y, amount, pen)",
    "es": "Unos puntos que salen y caen (chispas, polvo): start() los suelta.",
    "en": "A few dots that fly and fall (sparks, dust): start() lets them go.",
+   "name_es": "partículas",
+   "name_en": "particles",
    "props": {
     "amount": {
      "type": "Int",
      "default": 8,
      "es": "Cuántos",
      "en": "How many",
+     "name_es": "cuántos",
+     "name_en": "amount",
      "min": 1,
      "max": 64
     },
@@ -500,6 +623,8 @@
      "default": 1,
      "es": "Color",
      "en": "Colour",
+     "name_es": "color",
+     "name_en": "colour",
      "min": 0,
      "max": 255
     },
@@ -508,6 +633,8 @@
      "default": 25,
      "es": "Fotogramas que duran",
      "en": "Frames they last",
+     "name_es": "duran",
+     "name_en": "lifetime",
      "min": 1,
      "max": 500,
      "set": "n.particles.lifetime"
@@ -517,6 +644,8 @@
      "default": 24,
      "es": "Velocidad (1/16 de píxel)",
      "en": "Speed (1/16 pixel)",
+     "name_es": "velocidad",
+     "name_en": "speed",
      "min": 0,
      "max": 256,
      "set": "n.particles.speed"
@@ -526,6 +655,8 @@
      "default": 2,
      "es": "Gravedad (1/16 de píxel)",
      "en": "Gravity (1/16 pixel)",
+     "name_es": "gravedad",
+     "name_en": "gravity",
      "min": -32,
      "max": 32,
      "set": "n.particles.gravity"
@@ -535,6 +666,8 @@
      "default": 2,
      "es": "Lado de cada punto",
      "en": "Side of each dot",
+     "name_es": "tamaño",
+     "name_en": "size",
      "min": 1,
      "max": 8,
      "set": "n.particles.size"
@@ -544,6 +677,8 @@
      "default": true,
      "es": "Una vez por start()",
      "en": "Once per start()",
+     "name_es": "una vez",
+     "name_en": "one shot",
      "set": "n.particles.one_shot"
     }
    },
@@ -554,12 +689,16 @@
   "Platformer": {
    "es": "Corre y salta con gravedad (flechas o joystick, espacio o disparo). Pone las animaciones idle, walk y jump (y _left).",
    "en": "Runs and jumps with gravity (arrows or joystick, space or fire). Plays the animations idle, walk and jump (and _left).",
+   "name_es": "plataformas",
+   "name_en": "platformer",
    "props": {
     "speed": {
      "type": "Fixed",
      "default": 2,
      "es": "Velocidad máxima",
      "en": "Top speed",
+     "name_es": "velocidad",
+     "name_en": "speed",
      "min": 0,
      "max": 16,
      "set": "b.speed"
@@ -569,6 +708,8 @@
      "default": 0.25,
      "es": "Aceleración por paso",
      "en": "Acceleration a step",
+     "name_es": "aceleración",
+     "name_en": "acceleration",
      "min": 0,
      "max": 4,
      "set": "b.accel"
@@ -578,6 +719,8 @@
      "default": 0.3,
      "es": "Frenada sin mando",
      "en": "Braking without input",
+     "name_es": "frenada",
+     "name_en": "friction",
      "min": 0,
      "max": 4,
      "set": "b.friction"
@@ -587,6 +730,8 @@
      "default": 0.35,
      "es": "Gravedad",
      "en": "Gravity",
+     "name_es": "gravedad",
+     "name_en": "gravity",
      "min": 0,
      "max": 4,
      "set": "b.gravity"
@@ -596,6 +741,8 @@
      "default": 6,
      "es": "Velocidad máxima de caída",
      "en": "Top falling speed",
+     "name_es": "caída máxima",
+     "name_en": "max fall",
      "min": 0,
      "max": 16,
      "set": "b.max_fall"
@@ -605,6 +752,8 @@
      "default": 5.5,
      "es": "Fuerza del salto",
      "en": "Jump speed",
+     "name_es": "salto",
+     "name_en": "jump",
      "min": 0,
      "max": 16,
      "set": "b.jump"
@@ -614,6 +763,8 @@
      "default": 1,
      "es": "Saltos seguidos (2: doble salto)",
      "en": "Jumps in a row (2: double jump)",
+     "name_es": "saltos",
+     "name_en": "jumps",
      "min": 0,
      "max": 5,
      "set": "b.jumps"
@@ -623,6 +774,8 @@
      "default": true,
      "es": "Lo mueve el jugador (si no, dir y want_jump)",
      "en": "Moved by the player (if not, dir and want_jump)",
+     "name_es": "del jugador",
+     "name_en": "player",
      "set": "b.player"
     }
    },
@@ -637,12 +790,16 @@
   "EightWay": {
    "es": "Se mueve en ocho direcciones (vista cenital).",
    "en": "Moves in eight directions (top-down view).",
+   "name_es": "ocho direcciones",
+   "name_en": "eight ways",
    "props": {
     "speed": {
      "type": "Fixed",
      "default": 2,
      "es": "Velocidad",
      "en": "Speed",
+     "name_es": "velocidad",
+     "name_en": "speed",
      "min": 0,
      "max": 16,
      "set": "b.speed"
@@ -652,6 +809,8 @@
      "default": 0.5,
      "es": "Aceleración",
      "en": "Acceleration",
+     "name_es": "aceleración",
+     "name_en": "acceleration",
      "min": 0,
      "max": 16,
      "set": "b.accel"
@@ -661,6 +820,8 @@
      "default": true,
      "es": "Lo mueve el jugador",
      "en": "Moved by the player",
+     "name_es": "del jugador",
+     "name_en": "player",
      "set": "b.player"
     }
    },
@@ -669,12 +830,16 @@
   "Bullet": {
    "es": "Va en línea recta; con cuerpo, se quita al dar en una pared.",
    "en": "Goes straight; with a body, it goes when it hits a wall.",
+   "name_es": "bala",
+   "name_en": "bullet",
    "props": {
     "vx": {
      "type": "Fixed",
      "default": 4,
      "es": "Velocidad x",
      "en": "Speed x",
+     "name_es": "velocidad x",
+     "name_en": "x speed",
      "min": -16,
      "max": 16,
      "set": "b.vx"
@@ -684,6 +849,8 @@
      "default": 0,
      "es": "Velocidad y",
      "en": "Speed y",
+     "name_es": "velocidad y",
+     "name_en": "y speed",
      "min": -16,
      "max": 16,
      "set": "b.vy"
@@ -693,6 +860,8 @@
      "default": true,
      "es": "Se quita al chocar",
      "en": "Goes when it hits",
+     "name_es": "se quita en la pared",
+     "name_en": "destroyed at walls",
      "set": "b.destroy_on_wall"
     }
    },
@@ -701,12 +870,16 @@
   "Follow": {
    "es": "Va hacia otro nodo (por ruta o \"group:nombre\").",
    "en": "Goes towards another node (by path or \"group:name\").",
+   "name_es": "seguir",
+   "name_en": "follow",
    "props": {
     "target": {
      "type": "NodePath",
      "default": "/Player",
      "es": "Ruta o grupo del que sigue",
      "en": "Path or group of the one it follows",
+     "name_es": "sigue a",
+     "name_en": "follows",
      "set": "b.target"
     },
     "speed": {
@@ -714,6 +887,8 @@
      "default": 1,
      "es": "Velocidad",
      "en": "Speed",
+     "name_es": "velocidad",
+     "name_en": "speed",
      "min": 0,
      "max": 16,
      "set": "b.speed"
@@ -723,6 +898,8 @@
      "default": 0,
      "es": "Se para a esta distancia",
      "en": "Stops at this distance",
+     "name_es": "distancia",
+     "name_en": "distance",
      "min": 0,
      "max": 320,
      "set": "b.distance"
@@ -732,6 +909,8 @@
      "default": false,
      "es": "Solo en x (un rival en una carrera)",
      "en": "Only in x (a rival in a race)",
+     "name_es": "solo en x",
+     "name_en": "only x",
      "set": "b.only_x"
     }
    },
@@ -740,12 +919,16 @@
   "Patrol": {
    "es": "Anda en una dirección y se da la vuelta en paredes y bordes.",
    "en": "Walks one way and turns at walls and edges.",
+   "name_es": "patrulla",
+   "name_en": "patrol",
    "props": {
     "speed": {
      "type": "Fixed",
      "default": 0.75,
      "es": "Velocidad",
      "en": "Speed",
+     "name_es": "velocidad",
+     "name_en": "speed",
      "min": 0,
      "max": 8,
      "set": "b.speed"
@@ -755,6 +938,8 @@
      "default": -1,
      "es": "Dirección al empezar",
      "en": "Direction at the start",
+     "name_es": "dirección",
+     "name_en": "direction",
      "min": -1,
      "max": 1,
      "set": "b.dir"
@@ -764,6 +949,8 @@
      "default": 0.35,
      "es": "Gravedad (0: vuela)",
      "en": "Gravity (0: flies)",
+     "name_es": "gravedad",
+     "name_en": "gravity",
      "min": 0,
      "max": 4,
      "set": "b.gravity"
@@ -773,6 +960,8 @@
      "default": true,
      "es": "Se vuelve en los bordes del suelo",
      "en": "Turns at the edges of the floor",
+     "name_es": "se vuelve en el borde",
+     "name_en": "turns at edges",
      "set": "b.turn_at_edges"
     }
    },
@@ -781,12 +970,16 @@
   "BounceEdges": {
    "es": "Rebota en los bordes del mundo (la pelota del Pong).",
    "en": "Bounces off the edges of the world (Pong's ball).",
+   "name_es": "rebota en los bordes",
+   "name_en": "bounce at the edges",
    "props": {
     "vx": {
      "type": "Fixed",
      "default": 2,
      "es": "Velocidad x",
      "en": "Speed x",
+     "name_es": "velocidad x",
+     "name_en": "x speed",
      "min": -16,
      "max": 16,
      "set": "b.vx"
@@ -796,6 +989,8 @@
      "default": 2,
      "es": "Velocidad y",
      "en": "Speed y",
+     "name_es": "velocidad y",
+     "name_en": "y speed",
      "min": -16,
      "max": 16,
      "set": "b.vy"
@@ -805,6 +1000,8 @@
      "default": true,
      "es": "Rebota a la izquierda",
      "en": "Bounces left",
+     "name_es": "izquierda",
+     "name_en": "left",
      "set": "b.left"
     },
     "right": {
@@ -812,6 +1009,8 @@
      "default": true,
      "es": "Rebota a la derecha",
      "en": "Bounces right",
+     "name_es": "derecha",
+     "name_en": "right",
      "set": "b.right"
     },
     "top": {
@@ -819,6 +1018,8 @@
      "default": true,
      "es": "Rebota arriba",
      "en": "Bounces at the top",
+     "name_es": "arriba",
+     "name_en": "top",
      "set": "b.top"
     },
     "bottom": {
@@ -826,6 +1027,8 @@
      "default": true,
      "es": "Rebota abajo",
      "en": "Bounces at the bottom",
+     "name_es": "abajo",
+     "name_en": "bottom",
      "set": "b.bottom"
     }
    },
@@ -840,12 +1043,16 @@
   "Wrap": {
    "es": "Sale por un lado del mundo y entra por el otro.",
    "en": "Goes out one side of the world and in by the other.",
+   "name_es": "da la vuelta",
+   "name_en": "wrap",
    "props": {
     "margin": {
      "type": "Int",
      "default": 0,
      "es": "Margen",
      "en": "Margin",
+     "name_es": "margen",
+     "name_en": "margin",
      "min": 0,
      "max": 320,
      "set": "b.margin"
@@ -856,12 +1063,16 @@
   "DestroyOffscreen": {
    "es": "Se quita al salir del mundo.",
    "en": "Goes when it leaves the world.",
+   "name_es": "se quita fuera",
+   "name_en": "destroy offscreen",
    "props": {
     "margin": {
      "type": "Int",
      "default": 32,
      "es": "Margen",
      "en": "Margin",
+     "name_es": "margen",
+     "name_en": "margin",
      "min": 0,
      "max": 320,
      "set": "b.margin"
@@ -878,12 +1089,16 @@
   "Health": {
    "es": "Vida: oye \"damage\" y \"heal\"; parpadea tras un golpe.",
    "en": "Life: hears \"damage\" and \"heal\"; blinks after a hit.",
+   "name_es": "vida",
+   "name_en": "health",
    "props": {
     "hp": {
      "type": "Int",
      "default": 3,
      "es": "Vida",
      "en": "Life points",
+     "name_es": "vida",
+     "name_en": "life",
      "min": 1,
      "max": 1000,
      "set": "b.hp"
@@ -893,6 +1108,8 @@
      "default": 3,
      "es": "Vida máxima",
      "en": "Maximum life",
+     "name_es": "vida máxima",
+     "name_en": "max life",
      "min": 1,
      "max": 1000,
      "set": "b.max_hp"
@@ -902,6 +1119,8 @@
      "default": 50,
      "es": "Fotogramas sin daño tras un golpe",
      "en": "Frames without damage after a hit",
+     "name_es": "invulnerable",
+     "name_en": "invulnerable",
      "min": 0,
      "max": 500,
      "set": "b.invulnerable"
@@ -911,6 +1130,8 @@
      "default": true,
      "es": "Se quita al morir",
      "en": "Goes when it dies",
+     "name_es": "se quita al morir",
+     "name_en": "destroyed on death",
      "set": "b.destroy"
     },
     "var_name": {
@@ -918,6 +1139,8 @@
      "default": "",
      "es": "Variable del juego con la vida",
      "en": "Game variable with the life",
+     "name_es": "variable",
+     "name_en": "variable",
      "set": "b.var_name"
     }
    },
@@ -937,12 +1160,16 @@
   "Damage": {
    "es": "Daña a los del grupo que toca.",
    "en": "Hurts the ones of the group it touches.",
+   "name_es": "daño",
+   "name_en": "damage",
    "props": {
     "group": {
      "type": "String",
      "default": "player",
      "es": "Grupo al que daña",
      "en": "Group it hurts",
+     "name_es": "grupo",
+     "name_en": "group",
      "set": "b.group"
     },
     "amount": {
@@ -950,6 +1177,8 @@
      "default": 1,
      "es": "Daño",
      "en": "Damage",
+     "name_es": "cuánto",
+     "name_en": "amount",
      "min": 1,
      "max": 1000,
      "set": "b.amount"
@@ -959,6 +1188,8 @@
      "default": false,
      "es": "Se quita al dañar (una bala)",
      "en": "Goes when it hurts (a bullet)",
+     "name_es": "se quita al dañar",
+     "name_en": "destroyed on hit",
      "set": "b.destroy_self"
     }
    },
@@ -967,12 +1198,16 @@
   "Pickup": {
    "es": "Se recoge: suma a una variable, suena y se quita.",
    "en": "Picked up: adds to a variable, sounds and goes.",
+   "name_es": "se recoge",
+   "name_en": "pickup",
    "props": {
     "group": {
      "type": "String",
      "default": "player",
      "es": "Grupo que lo recoge",
      "en": "Group that picks it up",
+     "name_es": "grupo",
+     "name_en": "group",
      "set": "b.group"
     },
     "var_name": {
@@ -980,6 +1215,8 @@
      "default": "score",
      "es": "Variable del juego",
      "en": "Game variable",
+     "name_es": "variable",
+     "name_en": "variable",
      "set": "b.var_name"
     },
     "amount": {
@@ -987,6 +1224,8 @@
      "default": 1,
      "es": "Cuánto suma",
      "en": "How much it adds",
+     "name_es": "cuánto",
+     "name_en": "amount",
      "min": -1000,
      "max": 1000,
      "set": "b.amount"
@@ -996,6 +1235,8 @@
      "default": "",
      "es": "Sonido al recogerlo",
      "en": "Sound when picked up",
+     "name_es": "sonido",
+     "name_en": "sound",
      "set": "b.sound"
     }
    },
@@ -1010,6 +1251,8 @@
   "Draggable": {
    "es": "El ratón lo arrastra.",
    "en": "The mouse drags it.",
+   "name_es": "se arrastra",
+   "name_en": "draggable",
    "props": {},
    "signals": [
     {
@@ -1027,12 +1270,16 @@
   "Blink": {
    "es": "Parpadea un rato o siempre.",
    "en": "Blinks for a while or always.",
+   "name_es": "parpadeo",
+   "name_en": "blink",
    "props": {
     "period": {
      "type": "Int",
      "default": 8,
      "es": "Fotogramas encendido y apagado",
      "en": "Frames on and off",
+     "name_es": "periodo",
+     "name_en": "period",
      "min": 1,
      "max": 100,
      "set": "b.period"
@@ -1042,6 +1289,8 @@
      "default": 0,
      "es": "Cuánto dura (0: siempre)",
      "en": "How long (0: always)",
+     "name_es": "duración",
+     "name_en": "duration",
      "min": 0,
      "max": 10000,
      "set": "b.duration"
@@ -1058,12 +1307,16 @@
   "Vehicle": {
    "es": "Coche o moto de lado: acelera, frena, inercia, marchas, salta; avisa si aterriza demasiado rápido.",
    "en": "Side-view car or motorbike: accelerates, brakes, inertia, gears, jumps; tells when it lands too fast.",
+   "name_es": "vehículo",
+   "name_en": "vehicle",
    "props": {
     "accel": {
      "type": "Fixed",
      "default": 0.08,
      "es": "Aceleración por paso",
      "en": "Acceleration a step",
+     "name_es": "aceleración",
+     "name_en": "acceleration",
      "set": "b.accel",
      "min": 0,
      "max": 2
@@ -1073,6 +1326,8 @@
      "default": 0.2,
      "es": "Frenada",
      "en": "Braking",
+     "name_es": "frenada",
+     "name_en": "brake",
      "set": "b.brake",
      "min": 0,
      "max": 2
@@ -1082,6 +1337,8 @@
      "default": 0.02,
      "es": "Rozamiento sin mando",
      "en": "Drag without input",
+     "name_es": "rozamiento",
+     "name_en": "drag",
      "set": "b.drag",
      "min": 0,
      "max": 2
@@ -1091,6 +1348,8 @@
      "default": 3,
      "es": "Marchas",
      "en": "Gears",
+     "name_es": "marchas",
+     "name_en": "gears",
      "set": "b.gears",
      "min": 1,
      "max": 6
@@ -1100,6 +1359,8 @@
      "default": 1.5,
      "es": "Velocidad máxima por marcha",
      "en": "Top speed per gear",
+     "name_es": "velocidad por marcha",
+     "name_en": "speed per gear",
      "set": "b.gear_speed",
      "min": 0,
      "max": 8
@@ -1109,6 +1370,8 @@
      "default": 0.3,
      "es": "Gravedad",
      "en": "Gravity",
+     "name_es": "gravedad",
+     "name_en": "gravity",
      "set": "b.gravity",
      "min": 0,
      "max": 4
@@ -1118,6 +1381,8 @@
      "default": 5,
      "es": "Fuerza del salto",
      "en": "Jump speed",
+     "name_es": "salto",
+     "name_en": "jump",
      "set": "b.jump",
      "min": 0,
      "max": 16
@@ -1127,6 +1392,8 @@
      "default": 96,
      "es": "Velocidad de caída que estrella (1/16 de píxel)",
      "en": "Falling speed that crashes (1/16 pixel)",
+     "name_es": "se estrella a",
+     "name_en": "crash speed",
      "set": "b.crash_speed",
      "min": 0,
      "max": 512
@@ -1136,6 +1403,8 @@
      "default": true,
      "es": "Lo lleva el jugador",
      "en": "Driven by the player",
+     "name_es": "del jugador",
+     "name_en": "player",
      "set": "b.player"
     }
    },
@@ -1160,12 +1429,16 @@
   "Sine": {
    "es": "Sube y baja (o va y viene) alrededor de donde empezó.",
    "en": "Goes up and down (or to and fro) around where it started.",
+   "name_es": "vaivén",
+   "name_en": "sine",
    "props": {
     "amplitude": {
      "type": "Int",
      "default": 8,
      "es": "Cuánto se aparta (píxeles)",
      "en": "How far it goes (pixels)",
+     "name_es": "amplitud",
+     "name_en": "amplitude",
      "set": "b.amplitude",
      "min": 0,
      "max": 320
@@ -1175,6 +1448,8 @@
      "default": 100,
      "es": "Fotogramas por vuelta",
      "en": "Frames a turn",
+     "name_es": "periodo",
+     "name_en": "period",
      "set": "b.period",
      "min": 2,
      "max": 10000
@@ -1184,6 +1459,8 @@
      "default": false,
      "es": "Va y viene en x",
      "en": "To and fro in x",
+     "name_es": "horizontal",
+     "name_en": "horizontal",
      "set": "b.horizontal"
     }
    },
@@ -1192,12 +1469,16 @@
   "Shooter": {
    "es": "Emite \"shoot\" cada cierto tiempo o al pulsar una acción; un evento crea la bala (acción spawn).",
    "en": "Emits \"shoot\" every so often or when an action is pressed; an event makes the bullet (spawn action).",
+   "name_es": "dispara",
+   "name_en": "shooter",
    "props": {
     "every": {
      "type": "Int",
      "default": 25,
      "es": "Fotogramas entre disparos",
      "en": "Frames between shots",
+     "name_es": "cada",
+     "name_en": "every",
      "set": "b.every",
      "min": 1,
      "max": 1000
@@ -1207,6 +1488,8 @@
      "default": "",
      "es": "Acción que dispara (vacío: solo)",
      "en": "Action that shoots (empty: by itself)",
+     "name_es": "acción",
+     "name_en": "action",
      "set": "b.action"
     }
    },
