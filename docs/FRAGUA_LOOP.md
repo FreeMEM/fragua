@@ -80,19 +80,30 @@ Blink. Cada uno con sus propiedades exportadas en `api/fragua.json`.
 - H2. Plantilla de juego (`plantilla/`): escena principal, jugador y un nivel.
 - H3. README en los dos idiomas.
 
-### I. Tutorial y curso: un juego de motos de lado (lo hará otra tarea, sobre esta base)
-Un juego original (nombre, gráficos, sonidos y niveles propios) de una moto que corre de lado y salta coches y
-autobuses, como los de 8 bits de los 80. Todo el código y las imágenes. Sitio: `docs/tutorial/` (`moto.md` y
-`moto.en.md`, un capítulo por paso) y `examples/moto/`. Lo que pide a Fragua, y dónde está:
-- scroll horizontal largo y suave: `Camera` en modo `CAMERA_SCROLL` (necesita el scroll de hardware de Dash, ver
-  abajo); mientras no lo haya, por pantallazos o con una franja que se desplaza;
-- cuerpo con inercia, aceleración y frenada: `BodyData` con `accelerate_x`, `friction_x` y velocidad máxima
-  (marchas = velocidades máximas distintas);
-- saltos con gravedad, rampas (tiles en pendiente) y choques con obstáculos: aterrizar bien o estrellarse según la
-  velocidad vertical y el ángulo al tocar suelo (`landed` con `data` = velocidad de caída);
-- un rival que corre a la vez: otro `Body` con el comportamiento `Follow` o un script;
-- marcador, tiempo y sonido de motor: `Label` enlazado a variables del juego, `Timer` y `AudioPlayer` en bucle con
-  el tono (`sound_period`) según la velocidad.
+### I. Las herramientas para hacer un juego de motos de lado, y el curso (pedido del usuario, 17 y 30/11)
+Lo que pide el usuario no es solo el juego: son **las herramientas de Forja y Fragua para que cualquiera pueda
+hacer un juego así**. El juego y el curso son la prueba de que las herramientas sirven. Juego original (nombre,
+gráficos, sonidos y niveles propios) de una moto que corre de lado, hace caballitos y salta coches y autobuses, como
+los de 8 bits de los 80; no una copia de Wheelie. Estética: pocos colores vivos que parezcan LEDs encendidos (brillo
+sobre negro), píxel grueso, vista lateral limpia. Curso en castellano e inglés con todo el código y las imágenes.
+
+Orden (cada paso se comprueba en el emulador y deja algo usable):
+- I1. **Dash, scroll de hardware**: desplazamiento fino (BPLCON1) y grueso (punteros de planos y módulo) de una
+  pantalla más ancha que la visible, con el copper; `bob_paste` que recorte; pegar con máscara rápido (blitter
+  programado o `asm`). Sin esto no hay scroll largo y suave en un A1200 sin RTG.
+- I2. **Fragua, lo de un juego de vehículos**: `Camera2D` en modo scroll con I1; física de vehículo (marchas,
+  aceleración, frenada, caballito con el ángulo de la moto, aterrizar bien o estrellarse según velocidad y ángulo),
+  rampas y pendientes en el `TileMap`, obstáculos que se generan al avanzar, un rival que corre a la vez, sonido de
+  motor con el tono según la velocidad, y una paleta "LED" (pocos colores muy vivos sobre negro) lista.
+- I3. **Forja, la extensión "Escenas"** según `forja/docs/ESCENAS_UX.md`, fases 0 a 4: el formato, árbol e
+  inspector, la vista, recursos e instancias (sprites y mapas de las extensiones), y comportamientos. Con ella se
+  hace el juego sin escribir código para lo básico.
+- I4. **Mapas para niveles largos de lado**: un nivel muy ancho, cómodo de editar (desplazar, copiar tramos,
+  marcar rampas y obstáculos); y luego tiles en rombo para el isométrico (decidido el 17/11).
+- I5. **El juego, hecho con Forja**: `examples/moto/` en Fragua, montado con la extensión Escenas, los editores de
+  sprites y mapas y el mínimo de código, con todas las imágenes y sonidos.
+- I6. **El curso**: `docs/tutorial/moto.md` y `moto.en.md`, un capítulo por paso, con capturas de Forja, todo el
+  código y las imágenes, desde proyecto nuevo hasta el juego terminado.
 
 ### J. Pedidos del diseño de UX de Forja (`docs/ESCENAS_UX.md`), aún por hacer
 Comportamientos `GridMove`, `Spawner`, `Path`, `Scroller`, `IsoMove`, `Button`; señal al salir del árbol; clic
