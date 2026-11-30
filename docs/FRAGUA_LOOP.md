@@ -115,6 +115,14 @@ Orden (cada paso se comprueba en el emulador y deja algo usable):
 - I6. **El curso**: `docs/tutorial/moto.md` y `moto.en.md`, un capítulo por paso, con capturas de Forja, todo el
   código y las imágenes, desde proyecto nuevo hasta el juego terminado.
 
+### I+. Después de la moto: un matamarcianos de lado de recreativa (pedido del usuario, 30/11)
+La moto, sin complicarse mucho (lo dijo el usuario). Al acabarla, un matamarcianos de scroll lateral, al estilo de
+R-Type pero ORIGINAL (nombre, naves, enemigos, niveles y música propios), muy espectacular y con aire de recreativa
+(NeoGeo, Sega): armas láser enormes que ocupen mucha pantalla, explosiones grandes, jefes grandes, mucho color. Pide
+a Fragua y Dash: scroll de parallax en varias capas (dual playfield y copper), muchos BOBs y sprites de hardware
+multiplexados, rayos largos que se dibujan rápido (blitter de líneas y rellenos), partículas, temblor de pantalla y
+destellos con el copper, y sonido con varios canales a la vez. Se hace con Forja y Fragua, como la moto.
+
 ### J. Pedidos del diseño de UX de Forja (`docs/ESCENAS_UX.md`), aún por hacer
 Comportamientos `GridMove`, `Spawner`, `Path`, `Scroller`, `IsoMove`, `Button`; señal al salir del árbol; clic
 sobre un nodo; variable que cambia ("changed"); acciones de mover, poner velocidad, saltar, parar, meter en un
