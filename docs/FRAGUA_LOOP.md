@@ -90,6 +90,9 @@ Referencia de estilo del usuario (30/11, captura de Wheelie): fondo negro; el te
 de puntos sueltos, cada punto como un LED encendido (punto vivo con un halo más tenue, separado de los vecinos por
 negro); siluetas de la moto en blanco de contorno; marcador abajo con barras de color lisas y letras gruesas. Se
 copia la idea de "pantalla de LEDs", no los dibujos ni el nombre.
+La moto (30/11): hecha de líneas finas como en el Spectrum, pero que parezcan tubos de neón: trazo con el centro
+casi blanco, el color vivo alrededor y un resplandor tenue por fuera. Fragua tendrá dibujo "neón" de líneas y
+contornos (por código y como pincel en Sprites).
 
 Orden (cada paso se comprueba en el emulador y deja algo usable):
 - I1. **Dash, scroll de hardware**: desplazamiento fino (BPLCON1) y grueso (punteros de planos y módulo) de una
