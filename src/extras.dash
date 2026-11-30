@@ -227,6 +227,31 @@ func play_sound(file: String)
     end
 end
 
+# An engine: a short sound of one turn of a motor, made here, to loop in a channel and change its tone with
+# sound_period (Motorbike does it with its revs). Its number, or -1
+var fragua_engine: Int = -1
+
+func engine_sound() -> Int
+    if fragua_engine >= 0 or fragua_sound_next >= 32
+        return fragua_engine
+    end
+    id = fragua_sound_next
+    if not sound_create(id, 32, 8000)
+        return -1
+    end
+    fragua_sound_next = fragua_sound_next + 1
+    # two firings and the exhaust: hard edges, which a low tone needs to be heard
+    wave = [100, 110, 96, 70, -20, -60, -80, -70, 60, 80, 50, -30, -90, -100, -96, -80,
+            40, 54, 30, -10, -40, -36, -50, -44, 20, 10, -24, -40, -30, -36, -20, 0]
+    i = 0
+    while i < 32
+        sound_sample(id, i, wave[i])
+        i = i + 1
+    end
+    fragua_engine = id
+    return id
+end
+
 var fragua_music_on: Bool = false
 var fragua_music_channels: Int = 0    # channels kept for the music (0: the effects use any)
 
@@ -302,6 +327,8 @@ func fragua_particles_draw(n: Node, x: Int, y: Int)
                 sy = sy - t.cam_y + t.view_y
             end
             if sx >= t.view_x and sy >= t.view_y and sx + p.size <= t.view_x + t.view_w and sy + p.size <= t.view_y + t.view_h
+                sx = sx + s.ox
+                sy = sy + s.oy
                 gfx_rect(sx, sy, sx + p.size - 1, sy + p.size - 1)
                 s.mark(sx, sy, p.size, p.size)
             end

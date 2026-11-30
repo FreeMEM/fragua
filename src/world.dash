@@ -8,7 +8,12 @@
 #   set_view(0, 16, 320, 240)                      # where the world shows (the rest: the score, ui nodes)
 #
 # The camera goes a screen at a time: when its target leaves the view, the view jumps to the next one and the
-# background is drawn again (two frames). Dash has no hardware scroll yet (docs/FRAGUA_LOOP.md).
+# background is drawn again (two frames). On a scroll screen (open_scroll_screen) it follows its target pixel by
+# pixel instead, with the hardware scroll: the first tile map is painted as it comes in, as long as it is.
+#
+#   s = open_scroll_screen(320, 256, 4)
+#   set_view(0, 0, 320, 224)                       # the world on top; under it, the score bar (ui nodes)
+#   cam.camera.offset_x = 80                       # 80 pixels ahead of its target: more road to see
 
 import "tree.dash"
 
@@ -106,6 +111,56 @@ func new_tilemap_with(name: String, file: String, tileset: String) -> Node
     end
     n.map = m
     return n
+end
+
+# An empty tile map made here, of width x height cells of the tileset's frames (square): layer 0 is what is
+# painted (the tileset's frame n - 1 in a cell of tile n) and layer 1 the collision layer (TILE_SOLID...). Fill it
+# with map_set and map_stamp, also while the game runs (a scroll screen paints a changed cell when it comes in).
+func new_tilemap_empty(name: String, width: Int, height: Int, tileset: Image) -> Node
+    id = fragua_map_slot()
+    if id < 0 or tileset == nil or not tilemap_create(id, width, height, tileset.width, 2)
+        return nil
+    end
+    tilemap_layer_set(id, 0, "tiles", 0, true)
+    tilemap_layer_set(id, 1, "collision", 1, false)
+    fragua_map_used[id] = true
+    n = Node(name, TILEMAP)
+    m = MapData(id, tileset)
+    m.tile = tileset.width
+    m.width = width
+    m.height = height
+    m.collision = 1
+    m.slopes = true
+    n.map = m
+    return n
+end
+
+# A cell of a map: the tile painted (0 none) in its first tile layer and the collision kind (TILE_SOLID...)
+func map_set(map: Node, col: Int, row: Int, tile: Int, kind: Int)
+    m = map.map
+    l = 0
+    while l < tilemap_layers(m.id)
+        if tilemap_layer_type(m.id, l) == 0
+            tilemap_set(m.id, l, col, row, tile)
+            l = 99
+        end
+        l = l + 1
+    end
+    if m.collision >= 0
+        tilemap_set(m.id, m.collision, col, row, kind)
+    end
+end
+
+# A block of w cells a row from col, row: tiles, row after row (0 leaves the cell as it is), all of collision kind
+# (a car of 4 x 2 tiles: map_stamp(map, c, r - 2, [1, 2, 3, 4, 5, 6, 7, 8], 4, TILE_SOLID))
+func map_stamp(map: Node, col: Int, row: Int, tiles: [Int], w: Int, kind: Int)
+    i = 0
+    while i < tiles.length
+        if tiles[i] > 0
+            map_set(map, col + i % w, row + i / w, tiles[i], kind)
+        end
+        i = i + 1
+    end
 end
 
 # The collision tile at a world point (TILE_SOLID...), of the map that stops bodies (the first one with a
@@ -287,6 +342,10 @@ func fragua_camera_update()
     fragua_box(tg)
     px = fragua_bx + fragua_bw / 2
     py = fragua_by + fragua_bh / 2
+    if t.screen.scroll
+        fragua_camera_scroll(c, px, py)
+        return
+    end
     if t.iso
         qx = iso_x(px, py)
         py = iso_y(px, py)
@@ -325,6 +384,98 @@ func fragua_camera_update()
         t.cam_y = cy
         t.bg_dirty = true
     end
+end
+
+# A scroll screen: pixel by pixel, the target at the middle of the view plus the offset; inside the limits and the
+# scrolled map (horizontally only: the map starts at the top of the screen)
+func fragua_camera_scroll(c: CameraData, px: Int, py: Int)
+    t = fragua_tree
+    cx = px + c.offset_x - c.view_w / 2
+    if c.smooth > 1
+        cx = c.cx + (cx - c.cx) / c.smooth
+    end
+    lim = c.limit_w
+    if t.scroll_map != nil
+        mw = map_pixel_width(t.scroll_map)
+        if lim <= 0 or lim > mw
+            lim = mw
+        end
+    end
+    if lim > 0 and cx + t.screen.width > lim
+        cx = lim - t.screen.width
+    end
+    if cx < 0
+        cx = 0
+    end
+    c.cx = cx
+    c.cy = 0
+    t.cam_x = cx
+    t.cam_y = 0
+end
+
+# A scroll screen, each frame: the map's columns that come in, the window where the camera is, the score bar
+# under the view (from the background bitmap)
+func fragua_scroll_update()
+    t = fragua_tree
+    s = t.screen
+    if t.scroll_map == nil
+        for n in t.maps
+            if t.scroll_map == nil and fragua_shown(n)
+                l = 0
+                while l < tilemap_layers(n.map.id)
+                    if tilemap_layer_type(n.map.id, l) == 0 and t.scroll_map == nil
+                        if scroll_map(n.map.id, l, n.map.tileset.id)
+                            t.scroll_map = n
+                        end
+                    end
+                    l = l + 1
+                end
+            end
+        end
+    end
+    if t.scroll_map != nil
+        scroll_camera(t.cam_x, 0)
+    else
+        scroll_set(t.cam_x, 0)
+    end
+    s.ox = scroll_x()
+    s.oy = scroll_y()
+    hy = t.view_y + t.view_h
+    if hy < s.height and s.has_background
+        bitmap_blit(FRAGUA_BACKGROUND, 0, hy, s.width, s.height - hy, s.ox, s.oy + hy)
+    end
+end
+
+# A scroll screen, at the end of the frame: what was drawn without keeping what it covered (particles, a picture
+# drawn twice) is painted over by the map's columns when each buffer comes again
+func fragua_scroll_touched()
+    t = fragua_tree
+    s = t.screen
+    if s.touched.length == 0
+        return
+    end
+    m = t.scroll_map
+    if m != nil
+        ts = m.map.tile
+        l = 0
+        while tilemap_layer_type(m.map.id, l) != 0
+            l = l + 1
+        end
+        i = 0
+        while i < s.touched.length
+            c = (s.touched[i] + t.cam_x) / ts
+            c1 = (s.touched[i] + s.touched[i + 1] - 1 + t.cam_x) / ts
+            while c <= c1
+                # (a cell set to another value and back: Dash paints its column again)
+                v = tilemap_get(m.map.id, l, c, 0)
+                tilemap_set(m.map.id, l, c, 0, v + 1)
+                tilemap_set(m.map.id, l, c, 0, v)
+                c = c + 1
+            end
+            i = i + 2
+        end
+    end
+    s.touched.clear()
 end
 
 # --- the background: the maps and the labels painted on it ---
@@ -389,7 +540,7 @@ func fragua_background()
         end
     end
     for n in t.maps
-        if fragua_shown(n)
+        if fragua_shown(n) and not s.scroll
             if n.map.iso or t.iso
                 fragua_draw_iso_map(n)
             else
@@ -398,7 +549,7 @@ func fragua_background()
         end
     end
     for n in t.rects
-        if fragua_shown(n) and n.color_rect.w > 0 and n.color_rect.h > 0
+        if fragua_shown(n) and n.color_rect.w > 0 and n.color_rect.h > 0 and (n.ui or not s.scroll)
             x = n.global_x()
             y = n.global_y()
             if not n.ui
@@ -410,6 +561,7 @@ func fragua_background()
         end
     end
     bitmap_draw_screen()
+    t.bg_version = t.bg_version + 1
     for n in t.labels
         n.label.dirty = true
         n.label.shown = ""
@@ -508,6 +660,10 @@ func fragua_draw_node(n: Node)
         x = x - t.cam_x + t.view_x
         y = y - t.cam_y + t.view_y
     end
+    if s.scroll and n.sprite != nil and n.sprite.hw < 0
+        fragua_draw_scrolled(n, x, y)
+        return
+    end
     if n.sprite != nil
         sp = n.sprite
         x = x + sp.ox
@@ -549,13 +705,50 @@ func fragua_draw_node(n: Node)
             h = font_height()
             if x >= 0 and y >= 0 and x + w <= s.width and y + h <= s.height
                 gfx_pen(n.label.pen)
-                gfx_text_at(x, y + font_baseline(), n.label.text)
-                s.mark(x, y, w, h)
+                gfx_text_at(x + s.ox, y + s.oy + font_baseline(), n.label.text)
+                s.mark(x + s.ox, y + s.oy, w, h)
             end
         end
     elif n.particles != nil
         fragua_particles_draw(n, x, y)
     end
+end
+
+# A sprite on a scroll screen (x, y in the window): a BOB that keeps what it covers, put back at the start of the
+# frame. Whole inside the view from top to bottom; across, it can come in by a side. A picture already drawn in
+# this frame (two nodes with one image) is pasted, and the map painted again there later.
+func fragua_draw_scrolled(n: Node, x: Int, y: Int)
+    t = fragua_tree
+    s = t.screen
+    sp = n.sprite
+    x = x + sp.ox
+    y = y + sp.oy
+    if not fragua_shown(n) or sp.image == nil
+        return
+    end
+    id = sp.image.id
+    w = sp.image.width
+    h = sp.image.height
+    if n.ui
+        if x < 0 or y < 0 or x + w > s.width or y + h > s.height
+            return
+        end
+    elif x + w <= t.view_x or x >= t.view_x + t.view_w or y < t.view_y or y + h > t.view_y + t.view_h
+        return
+    end
+    var d: [Int] = s.dirty0
+    if s.back == 1
+        d = s.dirty1
+    end
+    if d.has(id)
+        bob_paste(id, sp.frame, x + s.ox, y + s.oy)
+        s.mark(x + s.ox, y + s.oy, w, h)
+        return
+    end
+    bob_frame(id, sp.frame)
+    bob_pos(id, x + s.ox, y + s.oy)
+    bob_draw(id)
+    s.drawn(id)
 end
 
 func fragua_draw()
@@ -564,7 +757,12 @@ func fragua_draw()
     fragua_camera_update()
     if t.bg_dirty
         fragua_background()
-        s.begin()
+        if not s.scroll
+            s.begin()
+        end
+    end
+    if s.scroll
+        fragua_scroll_update()
     end
     if t.iso
         fragua_iso_sort()
@@ -574,6 +772,9 @@ func fragua_draw()
     while i < t.visuals.length
         fragua_draw_node(t.visuals[i])
         i = i + 1
+    end
+    if s.scroll
+        fragua_scroll_touched()
     end
 end
 

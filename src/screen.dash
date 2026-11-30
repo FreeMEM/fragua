@@ -16,6 +16,10 @@
 #   s.restore(x, y, w, h)                  # put back a bit of the background
 # After a background change, the next frames of each buffer copy the whole background (begin(), at the start of
 # each frame, does it).
+#
+# A scroll screen (open_scroll_screen) shows a window of a wider bitmap that the hardware moves pixel by pixel: the
+# tree paints the tile map on it as it comes in, the background bitmap is only the score bar under the view (copied
+# in each frame) and the sprites are BOBs that keep what they cover (bob_draw), put back at the start of the frame.
 
 const FRAGUA_BACKGROUND = 30       # the bitmap of the background
 
@@ -29,6 +33,10 @@ struct Screen
     pending: Int = 0      # buffers that still have to copy the whole background
     dirty0: [Int] = []    # rectangles to put back in buffer 0 and in buffer 1 (x, y, w, h each), for mark()
     dirty1: [Int] = []
+    scroll: Bool = false  # a scroll screen (open_scroll_screen)
+    ox: Int = 0           # scroll: where the window is in the bitmap in this frame (scroll_x, scroll_y)
+    oy: Int = 0
+    touched: [Int] = []   # scroll: what was drawn without keeping what it covered (x in the window and width)
 
     func color(i: Int, r: Int, g: Int, b: Int)
         gfx_rgb8(i, r, g, b)
@@ -90,6 +98,16 @@ struct Screen
         if self.back == 1
             d = self.dirty1
         end
+        if self.scroll
+            # the BOBs drawn in this buffer go, the last one first
+            i = d.length - 1
+            while i >= 0
+                bob_erase(d[i])
+                i = i - 1
+            end
+            d.clear()
+            return
+        end
         if self.pending > 0 and self.has_background
             bitmap_blit(FRAGUA_BACKGROUND, 0, 0, self.width, self.height, 0, 0)
             self.pending = self.pending - 1
@@ -108,6 +126,11 @@ struct Screen
 
     # Something drawn in this buffer: begin() puts the background back there when this buffer comes again
     func mark(x: Int, y: Int, w: Int, h: Int)
+        if self.scroll
+            self.touched.push(x - self.ox)
+            self.touched.push(w)
+            return
+        end
         var d: [Int] = self.dirty0
         if self.back == 1
             d = self.dirty1
@@ -118,8 +141,20 @@ struct Screen
         d.push(h)
     end
 
+    # A scroll screen: BOB id drawn with bob_draw in this buffer (begin() takes it away)
+    func drawn(id: Int)
+        if self.back == 1
+            self.dirty1.push(id)
+        else
+            self.dirty0.push(id)
+        end
+    end
+
     # The background changed there: put back now in this buffer and when the other one comes
     func refresh(x: Int, y: Int, w: Int, h: Int)
+        if self.scroll
+            return
+        end
         self.restore(x, y, w, h)
         if self.double
             var d: [Int] = self.dirty1
@@ -134,7 +169,7 @@ struct Screen
     end
 
     func restore(x: Int, y: Int, w: Int, h: Int)
-        if not self.has_background
+        if not self.has_background or self.scroll
             return
         end
         if x < 0
@@ -181,6 +216,19 @@ func open_screen(width: Int, height: Int, depth: Int, title: String) -> Screen
         return nil
     end
     fragua_screen = Screen(width, height, depth, screen_double_buffer())
+    return fragua_screen
+end
+
+# A scroll screen: width x height on screen (320 x 256 is PAL), a window of a bitmap twice as wide plus a tile that
+# the hardware moves pixel by pixel (Dash's scroll_screen_open), double buffered. Tile maps scroll pixel by pixel
+# (a Camera2D follows its target smoothly) and as long as the map is; only horizontally. 4 planes leave the blitter
+# more time than 5. nil if it cannot open (each buffer takes width * 2 x height x depth / 8 bytes of chip memory).
+func open_scroll_screen(width: Int, height: Int, depth: Int) -> Screen
+    if not scroll_screen_open(width, height, width * 2 + 32, height, depth)
+        return nil
+    end
+    fragua_screen = Screen(width, height, depth, screen_double_buffer())
+    fragua_screen.scroll = true
     return fragua_screen
 end
 

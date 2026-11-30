@@ -74,6 +74,9 @@ struct Tree
     ms_draw: Int = 0
     stop_after: Int = 0           # quit after so many frames (0: never), for tests and measures
     own_screen: Bool = false      # run() opened the screen (it closes it)
+    scroll_map: Node = nil        # on a scroll screen: the tile map that scrolls (the first one)
+    bg_version: Int = 0           # one more each time the background is drawn again (a script that paints on it
+                                  # with background_start paints again when it changes)
 end
 
 var fragua_tree: Tree = Tree()
@@ -349,6 +352,9 @@ func fragua_exit(n: Node)
     if n.map != nil
         fragua_list_remove(t.maps, n)
         t.bg_dirty = true
+        if t.scroll_map == n
+            t.scroll_map = nil
+        end
         if n.map.slopes
             t.slopes = t.slopes - 1
         end
