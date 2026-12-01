@@ -133,6 +133,29 @@ a Fragua y Dash: scroll de parallax en varias capas (dual playfield y copper), m
 multiplexados, rayos largos que se dibujan rápido (blitter de líneas y rellenos), partículas, temblor de pantalla y
 destellos con el copper, y sonido con varios canales a la vez. Se hace con Forja y Fragua, como la moto.
 
+Pasos (01/12: el usuario pide hacerlo ya, con su curso y, esta vez, vídeo para las redes sociales). Cada paso se
+comprueba en el emulador (A1200 AGA, el mínimo de Fragua; los dos caminos de Dash) y deja algo usable:
+- I+1. **Dash**: dual playfield con scroll de cada campo por su lado y parallax por franjas con el copper (BPLCON1
+  por línea); sprites de hardware multiplexados (reusar los 8 por franjas de pantalla, a 16 y a 64 píxeles en AGA);
+  líneas y rellenos con el blitter para rayos largos; cambiar colores por línea y destellos con el copper; temblor de
+  pantalla; sonido en los 4 canales a la vez con prioridades (que un disparo no corte una explosión).
+- I+2. **Fragua**: capas de parallax en el árbol (`ParallaxLayer` o lo que encaje con Camera2D), la nave (8
+  direcciones, disparo cargado, módulo que se acopla delante o detrás), rayos láser enormes como nodo (largo, grueso,
+  que ondulan y rebotan, dibujados con el blitter), conjuntos de balas sin pedir memoria cada vez, partículas y
+  explosiones grandes, oleadas de enemigos con trayectorias (`Path`, `Spawner` de la sección J), jefes de varias
+  piezas con puntos débiles, temblor de cámara, destellos y mezcla de sonido por canales.
+- I+3. **Forja**: lo que haga falta para montarlo sin salir de ella: el paso I7 (extensión Sonidos y girar o voltear
+  fotogramas en Sprites), trayectorias de oleadas en Escenas (dibujar el camino sobre la vista), capas de parallax en
+  Mapas, BOBs y sprites grandes en Sprites con paletas por franja.
+- I+4. **El juego**: `examples/` en Fragua con nombre propio. Dos o tres fases cortas, cada una con su jefe; aire de
+  recreativa: mucho color (paleta AGA), láseres que cruzan la pantalla, explosiones que la sacuden, marcador de
+  recreativa, pantalla de título con demo y "INSERT COIN" o equivalente propio. Música propia (MOD).
+- I+5. **El curso**: `docs/tutorial/<nombre>.md` y `.en.md`, como el de Voltio: un capítulo por paso, todo el código y
+  las capturas de Forja.
+- I+6. **El vídeo para redes**: grabado del emulador (Forja paso a paso y el juego), con voz o rótulos en castellano
+  y en inglés, en horizontal (YouTube) y en vertical corto (Shorts, Reels, TikTok). Música distinta a la de vídeos
+  anteriores. Se publica solo con el visto bueno del usuario.
+
 ### I++. Después del matamarcianos: plataformas y acción (pedido del usuario, 30/11)
 Un juego ORIGINAL de acción y plataformas con el aspecto y el empaque de Turrican II (niveles grandes con scroll en
 todas direcciones, armas potentes, mucho color) y la dinámica de Black Tiger (avanzar explorando, tiendas y mejoras de
