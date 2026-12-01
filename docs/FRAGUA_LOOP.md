@@ -99,7 +99,7 @@ Orden (cada paso se comprueba en el emulador y deja algo usable):
 - I1. **Dash, scroll de hardware**: desplazamiento fino (BPLCON1) y grueso (punteros de planos y módulo) de una
   pantalla más ancha que la visible, con el copper; `bob_paste` que recorte; pegar con máscara rápido (blitter
   programado o `asm`). Sin esto no hay scroll largo y suave en un A1200 sin RTG.
-- I2. **Fragua, lo de un juego de vehículos**: `Camera2D` en modo scroll con I1; física de vehículo (marchas,
+- I2. **Fragua, lo de un juego de vehículos** (hecho el 2026-12-01, rama `vehiculos`: ver la bitácora): `Camera2D` en modo scroll con I1; física de vehículo (marchas,
   aceleración, frenada, caballito con el ángulo de la moto, aterrizar bien o estrellarse según velocidad y ángulo),
   rampas y pendientes en el `TileMap`, obstáculos que se generan al avanzar, un rival que corre a la vez, sonido de
   motor con el tono según la velocidad, una paleta "LED" (pocos colores muy vivos sobre negro, cada uno con su tono
@@ -169,7 +169,28 @@ Con `./dash`, el mismo Pong con nodos gasta 26 ms y plataformas 80.
 
 ## Lo que le falta a Dash (con precisión)
 
-Por orden de lo que pesa para Fragua:
+Lo nuevo (2026-12-01, del paso I2):
+- **Un marcador fijo debajo de una pantalla de scroll.** Hoy el marcador va en el mismo bitmap que se desplaza, así
+  que Fragua lo copia en cada imagen a donde está la ventana (`bitmap_blit` de 320 x 24 en 4 planos): 4,3 ms por
+  imagen en un A1200 y 5 en un A500, más que pintar las dos motos. Lo de los juegos de siempre es partir la pantalla
+  con el copper: en la línea del marcador, los punteros de los planos a otro bitmap y `BPLCON1` a 0. Por ejemplo
+  `scroll_screen_open(320, 256, 672, 232, 4)` más `scroll_bar(bitmap, 24)`, o un parámetro con las líneas fijas.
+  Caso mínimo: `examples/moto_base` (el `bitmap_blit` de `fragua_scroll_update`, en `src/world.dash`).
+- **`bitmap_blit` a una pantalla de scroll es lento:** 2 ms por un bitmap de 56 x 56 en 4 planos en un A1200, lo
+  mismo que `bob_paste` con máscara. Una copia sin máscara a un bitmap entrelazado, con el blitter programado (D = A,
+  una pasada), debería costar la mitad o menos. Caso: `bitmap_create(1, 56, 56, 4)` y 100 veces
+  `bitmap_blit(1, 0, 0, 56, 56, x, 30)` en una pantalla de `scroll_screen_open`.
+- **Volver a pintar una columna del mapa de scroll:** para borrar lo que se pintó sin guardar el fondo (partículas,
+  una imagen pintada dos veces), Fragua cambia una celda de la columna a otro valor y la devuelve
+  (`tilemap_set` solo avisa si cambia). Vendría bien `scroll_touch(x, w)`.
+- **`gfx_*` no recorta en un bitmap (grave):** dibujar fuera de un BOB escribe en otra memoria. Caso mínimo (los
+  dos caminos, A1200): `bob_create(1, 16, 16, 4)`, `bitmap_draw_to(1)`, `gfx_line(0, 20, 15, 20)` y
+  `gfx_circle(8, 30, 4)`: el Amiga se cuelga; lo mismo dentro de los bordes acaba bien. En `moto_base`, el autobús
+  dibujado partido en dos filas de tiles salía con trozos de otros colores, hasta dibujarlo entero en una imagen y
+  copiarlo. `led.dash` avisa; Dash debería recortar a los bordes del bitmap, como hace `bob_draw`.
+
+Lo de antes. Hechos ya en Dash: el 1 (`bob_paste` programa el blitter), el 2 (`bob_paste` y `bob_draw` recortan) y el
+3 (`scroll_screen_open`, `scroll_map`, `scroll_camera`). Por orden de lo que pesaba para Fragua:
 1. **Pegar con máscara rápido** (lo que más cuesta): `bob_paste` usa `BltMaskBitMapRastPort`, varias pasadas del
    blitter por plano: 1,6 ms por 16x16 en A1200. Hace falta un `bob_paste` que programe el blitter él mismo
    (`OwnBlitter`, una pasada por plano con minterm 0xCA: A = máscara, B = imagen, C = D = destino) o, para hacerlo
@@ -199,6 +220,44 @@ Por orden de lo que pesa para Fragua:
    ventana (sin probar).
 
 ## Bitácora
+
+### 2026-12-01 (paso I2, rama `vehiculos`)
+- **Scroll de hardware en el árbol:** `open_scroll_screen(w, h, depth)` abre una pantalla de `scroll_screen_open`
+  (bitmap de `w * 2 + 32`) con doble búfer. El primer `TileMap` se une con `scroll_map` y la cámara llama a
+  `scroll_camera` en cada imagen; la `Camera2D` sigue píxel a píxel con `offset_x`/`offset_y` y `smooth`. Los sprites
+  son BOBs con `bob_draw` (guardan lo que tapan) y `begin()` los quita al revés; lo que se pinta sin guardar
+  (partículas, una imagen pintada dos veces en la misma imagen) se borra volviendo a pintar sus columnas del mapa. El
+  marcador va debajo de la vista (nodos `ui`, `Label`, lo que se pinte con `background_start`) y se copia en cada
+  imagen donde está la ventana. Solo en horizontal; el mapa en 0, 0.
+- **El suelo columna a columna** (`src/physics.dash`): `ground_y`, `solid_at`, `tile_height`, las pendientes suaves
+  `TILE_SLOPE_UP_LOW/HIGH` y `TILE_SLOPE_DOWN_HIGH/LOW` (7 a 10) y formas propias con `set_tile_shape` (11 a 31).
+  `move_and_slide` sigue conociendo solo 5 y 6.
+- **Mapas hechos por código** (`src/world.dash`): `new_tilemap_empty`, `map_set`, `map_stamp` (obstáculos que salen
+  al avanzar; en la pantalla de scroll se ven al entrar).
+- **`Motorbike`** (`src/behaviors.dash`): gas, freno y rozamiento, la cuesta frena y la bajada empuja, marchas
+  solas, caballito que se equilibra en `balance` grados y se cae pasado `max_pitch`, despega solo de lo alto de las
+  rampas, en el aire `up`/`down` giran la moto (si no, se va enderezando), aterriza bien o se estrella por ángulo
+  (`land_angle`) o velocidad (`land_speed`), choca con un muro (deprisa) o se para (despacio), cae en un hoyo. Sin
+  jugador mantiene `ai_speed` y se endereza en el aire: es el rival. Señales `took_off`, `landed`, `gear`,
+  `crashed` (con el motivo) y `respawned`; `respawn(n, x)`. Sonido de motor: `engine_sound()` (una onda de 32
+  muestras hecha aquí) en bucle, con `sound_period` según las vueltas.
+- **Luces** (`src/led.dash`): `led_palette` (tres lápices por color: halo, encendido y centro casi blanco),
+  `led_grid`, `led_dot`, `led_fill`, `led_poly`, `led_circle`, `led_tile` (la forma del tipo de choque),
+  `led_text` (letra de 3 x 5 puntos), `neon_line`, `neon_lines`, `neon_box`, `neon_circle`, `rotate_points`.
+- **`examples/moto_base/`**: carretera de 1000 tiles que se hace según avanzan las motos (llanos, colinas, rampas con
+  coche o autobús detrás, joroba), la moto cian del jugador, el rival rojo, coches amarillos y autobuses rosas de
+  neón, suelo de LEDs verdes y marcador con barra de velocidad, marcha y distancia al rival en LEDs. Demo
+  (`FRAGUA_DEMO`): el jugador lo lleva un script que acelera, hace caballitos y baja el morro en el aire.
+- **Pruebas:** `tests/vehiculos.dash` (suelo de cada tipo, la moto en llano, rampa, muro despacio y deprisa, caídas,
+  caballito, `respawn`; píxeles de LEDs y neón) pasa en A1200 por los dos caminos; `tests/todas.sh` lo incluye, y
+  también `moto_base`.
+- **Medidas** (FS-UAE a velocidad real, `--gcc`, A1200 sin Fast): unos 16-18 ms por imagen con dos motos, la
+  carretera y el marcador: física 2-5, dibujo 8-9 (scroll y columnas 2, marcador 4,3, dos BOBs de 48 x 48 unos 3,5).
+  Pierde imágenes de vez en cuando. En A500, 45-73 ms por imagen aun con `set_frame_rate(25)` (el ejemplo lo pone en
+  un 68000): unas 15 imágenes por segundo; lo que más pesa es la física de las dos motos y el marcador.
+- `tests/todas.sh` con `A500=1`: 0 fallos (A1200 y A500, `./dash` y `./dash --gcc`).
+- Vídeo: Amiberry en un Xvfb propio con `SDL_RENDER_DRIVER=software` y `ffmpeg -f x11grab` (FS-UAE en Xvfb salía
+  negro; `--screenshot` en serie frena el juego).
 
 ### 2026-11-17 (resumen del día)
 - Hecho: A (árbol, señales, grupos), B (sprites BOB y de hardware, animaciones, TileMap, cámara por pantallazos,

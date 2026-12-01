@@ -89,6 +89,44 @@ Made from `api/fragua.json` by `tools/gen_referencia.py`: do not edit by hand. T
 
 - `play_facing(n, anim, facing), move_node(n, dx, dy), send_signal(to, name, from, data)`: Helpers the behaviours use.
 
+### The world
+
+- `open_scroll_screen(width, height, depth) -> Screen`: A hardware scroll screen: shows width x height of a wider bitmap that the chipset moves pixel by pixel, double buffered. The first map is painted as it comes in (as long as it is) and the camera follows pixel by pixel. Horizontal only; the world starts at the top (set_view(0, 0, width, height)) and the score bar goes under it (ui nodes). Sprites are BOBs that keep what they cover. nil without chip memory.
+  `s = open_scroll_screen(320, 256, 4)`
+- `new_tilemap_empty(name, width, height, tileset: Image) -> Node`: An empty map made by code: layer 0 is painted, layer 1 is the collision layer. Filled with map_set and map_stamp, also while the game runs.
+  `road = new_tilemap_empty("Road", 1000, 14, tiles)`
+- `map_set(map, col, row, tile, kind), map_stamp(map, col, row, tiles: [Int], w, kind)`: Sets a cell (tile painted and collision kind), or a block of w cells a row (a car, a bus: obstacles that come up as you ride). On a scroll screen it shows when it comes in.
+  `map_stamp(road, c, 10, [8, 9, 10], 3, TILE_SOLID)`
+
+### Physics
+
+- `ground_y(wx, wy) -> Int, solid_at(wx, wy) -> Bool`: The ground at x = wx from wy down (ramps and slopes included; if wy is inside the ground, its surface, above); the map's bottom + 1000 in a hole. solid_at: the point is inside the ground.
+  `y = ground_y(bike.x, 0)`
+- `set_tile_shape(kind, heights: [Int]), tile_height(kind, lx) -> Int`: The shape of a collision tile kind of your own (11 to 31): the ground's height in each column, in pixels from the bottom. There are already TILE_SLOPE_UP and TILE_SLOPE_DOWN (45 degrees) and the gentle TILE_SLOPE_UP_LOW, TILE_SLOPE_UP_HIGH, TILE_SLOPE_DOWN_HIGH and TILE_SLOPE_DOWN_LOW (half a tile each).
+  `set_tile_shape(11, [2, 4, 8, 16])`
+
+### Sound
+
+- `engine_sound() -> Int`: An engine sound made here (one turn of a motor) to loop and change its tone with sound_period; Motorbike uses it with its engine property.
+  `sound_loop(engine_sound(), 0)`
+
+### Lights: LEDs and neon
+
+- `led_palette(colors: [Int]), led_pen(c, tone) -> Int`: The lights palette: colour 0 black and each LED colour (0xRRGGBB) with three pens: dim halo (LED_HALO), lit (LED_LIT) and almost white core (LED_CORE). 4 planes: 5 colours; 5 planes: 10.
+  `led_palette([0x40FF40, 0x00C8FF, 0xFF3030])`
+- `led_grid(pitch, size), led_dot(x, y, c)`: The LED grid: one every pitch pixels (4 by default), of 1 or 2 lit pixels, with its halo and black between them. led_dot paints one.
+  `led_grid(5, 2)`
+- `led_fill(x, y, w, h, c), led_poly(points: [Int], c), led_circle(cx, cy, r, c)`: Fills a rectangle, a polygon (x0, y0, x1, y1...) or a circle with LEDs of colour c: the grid counts from the corner of where it draws, so neighbouring fills match.
+  `led_fill(0, 192, 320, 32, 0)`
+- `led_tile(img: Image, frame, kind, c)`: A tileset frame filled with LEDs in the shape of a collision tile kind (what you see is what vehicles ride on).
+  `led_tile(tiles, 1, TILE_SLOPE_UP, 0)`
+- `led_text(x, y, text, c), led_text_width(text) -> Int`: Big LED letters (3 x 5 dots): letters, digits and - : . + / !
+  `led_text(8, 236, "GO", 3)`
+- `neon_line(x1, y1, x2, y2, c), neon_lines(points: [Int], c, closed: Bool), neon_box(x, y, w, h, c), neon_circle(cx, cy, r, c)`: Neon tubes 5 pixels thick: almost white core, the vivid colour and a dim glow. Inside the picture you draw on: out of it, gfx_* writes over other memory.
+  `neon_lines([0, 10, 20, 2, 40, 10], 1, false)`
+- `rotate_points(points: [Int], cx, cy, angle) -> [Int]`: The points turned angle degrees around cx, cy (anticlockwise on the screen): to draw the frames of a bike lifting its wheel.
+  `neon_lines(rotate_points(frame, 14, 31, 20), 1, false)`
+
 ## Nodes
 
 ### Properties of every node
@@ -205,7 +243,7 @@ Signals: `body_entered` (A body came in (data: its id)), `body_exited` (A body w
 
 ### TileMap
 
-A map of Forja's map editor (.fmap): its layers are painted on the background; the collision layer stops bodies.
+A map of Forja's map editor (.fmap): its layers are painted on the background; the collision layer stops bodies. Ramps (TILE_SLOPE_*) and the shapes of set_tile_shape give the ground's height in each column (ground_y).
 
 Made with: `new_tilemap(name, file)`
 
@@ -218,7 +256,7 @@ Made with: `new_tilemap(name, file)`
 
 ### Camera2D
 
-The camera: follows a node, a screen at a time, within its limits.
+The camera: follows a node, a screen at a time, within its limits; on a scroll screen (open_scroll_screen), pixel by pixel with the hardware scroll.
 
 Made with: `new_camera2d(name)`
 
@@ -226,6 +264,8 @@ Made with: `new_camera2d(name)`
 |---|---|---|---|---|
 | `target` | NodePath | — |  | Path of the node it follows |
 | `limits` | Limits | `"map"` |  | Size of the world, or "map": the first map's |
+| `offset_x` | Int | `0` | -320 … 320 | Scroll screen: how far it looks ahead of its target (80: the target 80 pixels left of the middle) |
+| `smooth` | Int | `0` | 0 … 16 | Scroll screen: 0 sticks to the target; n goes 1/n of the way each frame |
 
 ### Label
 
@@ -501,6 +541,36 @@ Emits "shoot" every so often or when an action is pressed; an event makes the bu
 | `action` | String | — |  | Action that shoots (empty: by itself) |
 
 Signals: `shoot` (Time to shoot)
+
+### Motorbike
+
+Side-view motorbike (or car) that rides the map's ground: slopes and ramps, wheelies, jumps off the top of a ramp; lands well or crashes by its angle and speed. Gears change by themselves; engine sound whose tone follows the revs. The node is where the back wheel touches the ground; its picture, a frame every frame_step degrees.
+
+`n.add_behavior(Motorbike())`
+
+| Property | Type | Default | Range | What it is |
+|---|---|---|---|---|
+| `top_speed` | Fixed | `4` | 0 … 8 | Top speed (pixels a step) |
+| `accel` | Fixed | `0.06` | 0 … 2 | Acceleration a step with "right" |
+| `brake` | Fixed | `0.15` | 0 … 2 | Braking with "left" |
+| `drag` | Fixed | `0.015` | 0 … 2 | Drag without input |
+| `gears` | Int | `4` | 1 … 6 | Gears (they change by themselves) |
+| `gravity` | Fixed | `0.25` | 0 … 4 | Gravity |
+| `wheelbase` | Int | `26` | 4 … 64 | Pixels from the back wheel to the front one |
+| `climb` | Int | `6` | 1 … 16 | The highest step it rides up (higher is a wall) |
+| `wheelie` | Fixed | `0.5` | 0 … 4 | How fast "up" lifts the front wheel |
+| `max_pitch` | Int | `70` | 10 … 89 | A wheelie beyond this many degrees falls over backwards |
+| `land_angle` | Int | `30` | 0 … 90 | Landing further than this (degrees) from the ground's slope crashes |
+| `land_speed` | Fixed | `7` | 0 … 12 | Landing faster than this (pixels a step) crashes |
+| `wall_speed` | Fixed | `1.5` | 0 … 8 | Hitting a wall faster crashes; slower, it stops |
+| `player` | Bool | true |  | Driven by the player ("right" gas, "left" brake, "up" or "fire" wheelie; in the air "up" and "down" turn it) |
+| `ai_speed` | Fixed | `3` | 0 … 8 | Without a player: the speed it keeps (a rival) |
+| `frame_step` | Int | `10` | 1 … 45 | Its picture: a frame every so many degrees |
+| `frame_zero` | Int | `2` | 0 … 32 | The frame of the bike level (the ones before it, nose down) |
+| `engine` | Int | `-1` | -1 … 3 | Sound channel of the engine (0-3); -1 no sound |
+| `engine_volume` | Int | `40` | 0 … 64 | Engine volume |
+
+Signals: `took_off` (Took off (the top of a ramp, a bump)), `landed` (Landed well (data: falling speed in 1/16 pixel)), `gear` (Changed gear (data: the gear)), `crashed` (Crashed (data: CRASH_WALL 1, CRASH_LANDING 2, CRASH_FLIPPED 3, CRASH_FELL 4); it stands still until respawn(n, x)), `respawned` (Back on the road (respawn))
 
 ## Event actions
 

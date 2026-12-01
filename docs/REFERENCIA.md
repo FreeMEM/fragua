@@ -89,6 +89,44 @@ Sacada de `api/fragua.json` con `tools/gen_referencia.py`: no se edita a mano. E
 
 - `play_facing(n, anim, facing), move_node(n, dx, dy), send_signal(to, name, from, data)`: Ayudas que usan los comportamientos.
 
+### El mundo
+
+- `open_scroll_screen(width, height, depth) -> Screen`: Una pantalla de scroll de hardware: enseña width x height de un bitmap más ancho que el chipset mueve píxel a píxel, con doble búfer. El primer mapa se pinta según entra (tan largo como sea) y la cámara sigue píxel a píxel. Solo en horizontal; el mundo empieza arriba (set_view(0, 0, ancho, alto)) y debajo va el marcador (nodos ui). Los sprites son BOBs que guardan lo que tapan. nil si no hay memoria de chip.
+  `s = open_scroll_screen(320, 256, 4)`
+- `new_tilemap_empty(name, width, height, tileset: Image) -> Node`: Un mapa vacío hecho por código: capa 0 la que se pinta, capa 1 la de choques. Se llena con map_set y map_stamp, también mientras corre el juego.
+  `road = new_tilemap_empty("Road", 1000, 14, tiles)`
+- `map_set(map, col, row, tile, kind), map_stamp(map, col, row, tiles: [Int], w, kind)`: Pone una celda (tile que se pinta y tipo de choque), o un bloque de w celdas por fila (un coche, un autobús: obstáculos que salen al avanzar). En una pantalla de scroll se ve al entrar.
+  `map_stamp(road, c, 10, [8, 9, 10], 3, TILE_SOLID)`
+
+### Física
+
+- `ground_y(wx, wy) -> Int, solid_at(wx, wy) -> Bool`: El suelo en x = wx desde wy hacia abajo (rampas y pendientes incluidas; si wy está dentro del suelo, su superficie, más arriba); el fondo del mapa + 1000 en un hoyo. solid_at: el punto está dentro del suelo.
+  `y = ground_y(bike.x, 0)`
+- `set_tile_shape(kind, heights: [Int]), tile_height(kind, lx) -> Int`: La forma de un tipo de tile de choque propio (11 a 31): la altura del suelo en cada columna, en píxeles desde abajo. Ya hay TILE_SLOPE_UP y TILE_SLOPE_DOWN (45 grados) y las suaves TILE_SLOPE_UP_LOW, TILE_SLOPE_UP_HIGH, TILE_SLOPE_DOWN_HIGH y TILE_SLOPE_DOWN_LOW (media altura cada una).
+  `set_tile_shape(11, [2, 4, 8, 16])`
+
+### Sonido
+
+- `engine_sound() -> Int`: Un sonido de motor hecho aquí (una vuelta del motor) para tocar en bucle y cambiar su tono con sound_period; Motorbike lo usa con su propiedad engine.
+  `sound_loop(engine_sound(), 0)`
+
+### Luces: LEDs y neón
+
+- `led_palette(colors: [Int]), led_pen(c, tone) -> Int`: La paleta de luces: el color 0 negro y cada color LED (0xRRGGBB) con tres lápices: halo tenue (LED_HALO), encendido (LED_LIT) y centro casi blanco (LED_CORE). 4 planos: 5 colores; 5 planos: 10.
+  `led_palette([0x40FF40, 0x00C8FF, 0xFF3030])`
+- `led_grid(pitch, size), led_dot(x, y, c)`: La rejilla de LEDs: uno cada pitch píxeles (4 por defecto), de 1 o 2 píxeles encendidos, con su halo y negro entre ellos. led_dot pinta uno.
+  `led_grid(5, 2)`
+- `led_fill(x, y, w, h, c), led_poly(points: [Int], c), led_circle(cx, cy, r, c)`: Rellena un rectángulo, un polígono (x0, y0, x1, y1...) o un círculo con LEDs del color c: la rejilla cuenta desde la esquina de donde se dibuja, así que rellenos vecinos casan.
+  `led_fill(0, 192, 320, 32, 0)`
+- `led_tile(img: Image, frame, kind, c)`: Un fotograma de un tileset relleno de LEDs con la forma de un tipo de tile de choque (lo que se ve es lo que pisan los vehículos).
+  `led_tile(tiles, 1, TILE_SLOPE_UP, 0)`
+- `led_text(x, y, text, c), led_text_width(text) -> Int`: Letras grandes de LEDs (3 x 5 puntos): letras, cifras y - : . + / !
+  `led_text(8, 236, "GO", 3)`
+- `neon_line(x1, y1, x2, y2, c), neon_lines(points: [Int], c, closed: Bool), neon_box(x, y, w, h, c), neon_circle(cx, cy, r, c)`: Tubos de neón de 5 píxeles: el centro casi blanco, el color vivo y un resplandor tenue. Dentro de la imagen donde se pinta: fuera, gfx_* escribe en otra memoria.
+  `neon_lines([0, 10, 20, 2, 40, 10], 1, false)`
+- `rotate_points(points: [Int], cx, cy, angle) -> [Int]`: Los puntos girados angle grados alrededor de cx, cy (contra las agujas del reloj en pantalla): para dibujar los fotogramas de una moto que levanta la rueda.
+  `neon_lines(rotate_points(frame, 14, 31, 20), 1, false)`
+
 ## Nodos
 
 ### Propiedades de todos los nodos
@@ -205,7 +243,7 @@ Señales: `body_entered` (Entró un cuerpo (data: su id)), `body_exited` (Salió
 
 ### TileMap
 
-Un mapa del editor de mapas de Forja (.fmap): sus capas se pintan en el fondo; la capa de choques para a los cuerpos.
+Un mapa del editor de mapas de Forja (.fmap): sus capas se pintan en el fondo; la capa de choques para a los cuerpos. Las rampas (TILE_SLOPE_*) y las formas de set_tile_shape dan la altura del suelo en cada columna (ground_y).
 
 Se crea con: `new_tilemap(name, file)`
 
@@ -218,7 +256,7 @@ Se crea con: `new_tilemap(name, file)`
 
 ### Camera2D
 
-La cámara: sigue a un nodo, una pantalla cada vez, dentro de sus límites.
+La cámara: sigue a un nodo, una pantalla cada vez, dentro de sus límites; en una pantalla de scroll (open_scroll_screen), píxel a píxel con el scroll de hardware.
 
 Se crea con: `new_camera2d(name)`
 
@@ -226,6 +264,8 @@ Se crea con: `new_camera2d(name)`
 |---|---|---|---|---|
 | `target` | NodePath | — |  | Ruta del nodo que sigue |
 | `limits` | Limits | `"map"` |  | Tamaño del mundo, o "map": el del primer mapa |
+| `offset_x` | Int | `0` | -320 … 320 | Pantalla de scroll: cuánto mira por delante de su objetivo (80: el objetivo 80 píxeles a la izquierda del centro) |
+| `smooth` | Int | `0` | 0 … 16 | Pantalla de scroll: 0 va pegada; n recorre 1/n del camino en cada fotograma |
 
 ### Label
 
@@ -501,6 +541,36 @@ Emite "shoot" cada cierto tiempo o al pulsar una acción; un evento crea la bala
 | `action` | String | — |  | Acción que dispara (vacío: solo) |
 
 Señales: `shoot` (Toca disparar)
+
+### Motorbike
+
+Moto (o coche) de lado que va por el suelo del mapa: pendientes y rampas, caballitos, saltos desde lo alto de una rampa; aterriza bien o se estrella según el ángulo y la velocidad. Marchas solas y sonido de motor con el tono según las vueltas. El nodo es donde la rueda de atrás toca el suelo; su dibujo, un fotograma cada frame_step grados.
+
+`n.add_behavior(Motorbike())`
+
+| Propiedad | Tipo | Por defecto | Rango | Qué es |
+|---|---|---|---|---|
+| `top_speed` | Fixed | `4` | 0 … 8 | Velocidad máxima (píxeles por paso) |
+| `accel` | Fixed | `0.06` | 0 … 2 | Aceleración por paso con "right" |
+| `brake` | Fixed | `0.15` | 0 … 2 | Frenada con "left" |
+| `drag` | Fixed | `0.015` | 0 … 2 | Rozamiento sin mando |
+| `gears` | Int | `4` | 1 … 6 | Marchas (cambian solas) |
+| `gravity` | Fixed | `0.25` | 0 … 4 | Gravedad |
+| `wheelbase` | Int | `26` | 4 … 64 | Píxeles de la rueda de atrás a la de delante |
+| `climb` | Int | `6` | 1 … 16 | El escalón más alto que sube (más alto es un muro) |
+| `wheelie` | Fixed | `0.5` | 0 … 4 | Lo deprisa que "up" levanta la rueda de delante |
+| `max_pitch` | Int | `70` | 10 … 89 | Un caballito de más grados se cae hacia atrás |
+| `land_angle` | Int | `30` | 0 … 90 | Aterrizar con más diferencia (grados) con la pendiente estrella |
+| `land_speed` | Fixed | `7` | 0 … 12 | Caer más deprisa que esto (píxeles por paso) estrella |
+| `wall_speed` | Fixed | `1.5` | 0 … 8 | Chocar con un muro más deprisa estrella; más despacio, para |
+| `player` | Bool | true |  | La lleva el jugador ("right" gas, "left" freno, "up" o "fire" caballito, en el aire "up" y "down" la giran) |
+| `ai_speed` | Fixed | `3` | 0 … 8 | Sin jugador: la velocidad que mantiene (un rival) |
+| `frame_step` | Int | `10` | 1 … 45 | Su dibujo: un fotograma cada tantos grados |
+| `frame_zero` | Int | `2` | 0 … 32 | El fotograma de la moto recta (los de antes, morro abajo) |
+| `engine` | Int | `-1` | -1 … 3 | Canal de sonido del motor (0-3); -1 sin sonido |
+| `engine_volume` | Int | `40` | 0 … 64 | Volumen del motor |
+
+Señales: `took_off` (Despegó (lo alto de una rampa, un bache)), `landed` (Aterrizó bien (data: velocidad de caída en 1/16 de píxel)), `gear` (Cambió de marcha (data: la marcha)), `crashed` (Se estrelló (data: CRASH_WALL 1, CRASH_LANDING 2, CRASH_FLIPPED 3, CRASH_FELL 4); queda parada hasta respawn(n, x)), `respawned` (Volvió a la carretera (respawn))
 
 ## Acciones de los eventos
 

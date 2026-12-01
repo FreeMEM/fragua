@@ -513,6 +513,126 @@ func apply_gravity(n: Node, g: Fixed, max_fall: Fixed)
     end
 end
 
+# --- the ground, column by column (for vehicles: ramps, slopes and what stands on the road) ---
+# Each kind of collision tile has a height in each column of its pixels: TILE_SOLID the whole tile, TILE_SLOPE_UP
+# and TILE_SLOPE_DOWN a diagonal, the gentle slopes half a tile (two of them make a ramp of 22 degrees), and the
+# kinds a game gives a shape with set_tile_shape. TILE_PLATFORM is ground only from above.
+
+const TILE_SLOPE_UP_LOW = 7       # a gentle slope going up to the right: from the bottom to half the tile
+const TILE_SLOPE_UP_HIGH = 8      # and from half the tile to the top (after a TILE_SLOPE_UP_LOW)
+const TILE_SLOPE_DOWN_HIGH = 9    # going down to the right: from the top to half the tile
+const TILE_SLOPE_DOWN_LOW = 10    # and from half the tile to the bottom
+
+var fragua_shapes: [Int] = []     # kind * 32 + i: the heights given for a kind (kinds 0 to 31, 32 at most)
+var fragua_shape_n: [Int] = []    # how many heights each kind has (0: no shape)
+
+# The shape of a kind of collision tile (11 to 31 are free for the game): the height of the ground in each column
+# of the tile, in pixels from its bottom (0 nothing, the tile's size all). With fewer heights than the tile is
+# wide, each one stands for several columns.
+func set_tile_shape(kind: Int, heights: [Int])
+    if fragua_shape_n.length == 0
+        i = 0
+        while i < 32 * 32
+            fragua_shapes.push(0)
+            i = i + 1
+        end
+        i = 0
+        while i < 32
+            fragua_shape_n.push(0)
+            i = i + 1
+        end
+    end
+    if kind < 0 or kind > 31 or heights.length == 0
+        return
+    end
+    n = heights.length
+    if n > 32
+        n = 32
+    end
+    i = 0
+    while i < n
+        fragua_shapes[kind * 32 + i] = heights[i]
+        i = i + 1
+    end
+    fragua_shape_n[kind] = n
+end
+
+# How high the ground of a collision tile of that kind is in its column lx (pixels from its bottom)
+func tile_height(kind: Int, lx: Int) -> Int
+    return fragua_tile_h(kind, lx, fragua_tree.cm_tile)
+end
+
+# The same for tiles of ts pixels
+func fragua_tile_h(kind: Int, lx: Int, ts: Int) -> Int
+    if kind == TILE_SOLID or kind == TILE_PLATFORM
+        return ts
+    elif kind == TILE_SLOPE_UP
+        return lx + 1
+    elif kind == TILE_SLOPE_DOWN
+        return ts - lx
+    elif kind == TILE_SLOPE_UP_LOW
+        return (lx + 1) / 2
+    elif kind == TILE_SLOPE_UP_HIGH
+        return ts / 2 + (lx + 1) / 2
+    elif kind == TILE_SLOPE_DOWN_HIGH
+        return ts - lx / 2
+    elif kind == TILE_SLOPE_DOWN_LOW
+        return (ts - lx) / 2
+    elif kind > 10 and kind < 32 and fragua_shape_n.length > 0
+        n = fragua_shape_n[kind]
+        if n > 0
+            return fragua_shapes[kind * 32 + lx * n / ts]
+        end
+    end
+    return 0
+end
+
+# The ground at x = wx from wy down: the y of the first surface, which is above wy if wy is inside the ground
+# there. Far below the map (its bottom + 1000) if there is nothing: a hole.
+func ground_y(wx: Int, wy: Int) -> Int
+    t = fragua_tree
+    bottom = t.cm_y + t.cm_h * t.cm_tile
+    if t.cm_id < 0
+        return bottom + 1000
+    end
+    c = fragua_cm_col(wx)
+    if c < 0 or c >= t.cm_w
+        return bottom + 1000
+    end
+    lx = wx - t.cm_x - c * t.cm_tile
+    r = fragua_cm_row(wy)
+    if r < 0
+        r = 0
+    end
+    while r < t.cm_h
+        h = fragua_tile_h(tilemap_get(t.cm_id, t.cm_layer, c, r) & 0x3FFF, lx, t.cm_tile)
+        if h > 0
+            return t.cm_y + (r + 1) * t.cm_tile - h
+        end
+        r = r + 1
+    end
+    return bottom + 1000
+end
+
+# The point is inside the ground (under the surface of its tile)
+func solid_at(wx: Int, wy: Int) -> Bool
+    t = fragua_tree
+    if t.cm_id < 0 or wx < t.cm_x or wy < t.cm_y
+        return false
+    end
+    c = fragua_cm_col(wx)
+    r = fragua_cm_row(wy)
+    if c >= t.cm_w or r >= t.cm_h
+        return false
+    end
+    k = tilemap_get(t.cm_id, t.cm_layer, c, r) & 0x3FFF
+    if k == TILE_PLATFORM
+        return false
+    end
+    h = fragua_tile_h(k, wx - t.cm_x - c * t.cm_tile, t.cm_tile)
+    return h > 0 and wy >= t.cm_y + (r + 1) * t.cm_tile - h
+end
+
 # --- areas: who comes in and goes out, at each physics step ---
 # The boxes are worked out once a step (fragua_cache_box) and compared in place: with 25 coins and 9 bodies this
 # is what costs most, and Dash's reference counting makes each object kept in a variable dear.

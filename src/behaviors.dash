@@ -14,6 +14,7 @@
 import "tree.dash"
 import "physics.dash"
 import "extras.dash"
+import "led.dash"
 
 # The node with the animations: itself, or its first child that has them
 func anim_node(n: Node) -> Node
@@ -755,6 +756,384 @@ struct Shooter: Script
     end
 
     func physics_process(n: Node)
+    end
+
+    func on_signal(n: Node, name: String, from: Node, data: Int)
+    end
+end
+
+# --- Motorbike: a side-view motorbike (or car) that rides the ground of the map: slopes and ramps, wheelies,
+# jumps off the top of a ramp and lands well or crashes by its angle and speed ---
+# The node is where its back wheel touches the ground, and its parent the level (at 0, 0). Its picture (its own
+# sprite or its first child's) has a frame every frame_step degrees, frame_zero level, the ones before it nose down:
+# rotate_points draws them. Gears change by themselves; the engine's tone goes up with the revs.
+# Signals: "took_off", "landed" (data: the falling speed in 1/16 pixel a step), "gear" (data: the gear) and
+# "crashed" (data: CRASH_WALL, CRASH_LANDING, CRASH_FLIPPED or CRASH_FELL). After a crash it stands still until
+# respawn(n, x).
+const CRASH_WALL = 1              # hit something too fast
+const CRASH_LANDING = 2           # landed too fast or at a bad angle
+const CRASH_FLIPPED = 3           # a wheelie too far: it fell over backwards
+const CRASH_FELL = 4              # fell into a hole
+
+struct Motorbike: Script
+    top_speed: Fixed = Fixed(4)       # pixels a step (50 steps a second)
+    accel: Fixed = Fixed(0.06)        # speed gained each step with "right"
+    brake: Fixed = Fixed(0.15)        # speed lost each step with "left"
+    drag: Fixed = Fixed(0.015)        # speed lost each step with nothing pressed
+    gears: Int = 4                    # gears (they change by themselves)
+    gravity: Fixed = Fixed(0.25)
+    wheelbase: Int = 26               # pixels from the back wheel to the front one
+    climb: Int = 6                    # the highest step it rides up; higher, it is a wall
+    wheelie: Fixed = Fixed(0.5)       # how fast "up" lifts the front wheel (degrees a step, each step)
+    balance: Int = 35                 # holding "up", the wheelie settles around this angle (it swings past it)
+    max_pitch: Int = 70               # a wheelie beyond this falls over backwards
+    land_angle: Int = 30              # landing further than this from the ground's slope crashes
+    land_speed: Fixed = Fixed(7)      # landing faster than this (falling, in pixels a step) crashes
+    wall_speed: Fixed = Fixed(1.5)    # hitting a wall faster crashes; slower, it stops
+    player: Bool = true               # "right" gas, "left" brake, "up" wheelie (in the air, nose up), "down" nose down
+    ai_speed: Fixed = Fixed(3)        # not the player's: it keeps this speed
+    frame_step: Int = 10              # its picture: a frame every so many degrees
+    frame_zero: Int = 2               # the frame of the bike level
+    engine: Int = -1                  # the sound channel of its engine (0-3); -1 none
+    engine_volume: Int = 40
+    speed: Fixed = 0                  # now: pixels a step forward, and falling
+    vy: Fixed = 0
+    pitch: Fixed = 0                  # degrees, the front up
+    pitch_v: Fixed = 0
+    ground_angle: Int = 0
+    on_ground: Bool = true
+    crashed: Bool = false
+    gear: Int = 1
+    revs: Int = 0                     # 0 to 100
+    px: Fixed = 0
+    py: Fixed = 0
+    lx: Int = -32768                  # where it put the node (moved by someone else: from there)
+    ly: Int = 0
+    front_y: Int = 0                  # the ground under the front wheel
+    period: Int = 0
+    atan: [Int] = []                  # the slope's angle for a height difference between the wheels
+
+    func ready(n: Node)
+        L = self.wheelbase
+        var tab: [Int] = []
+        i = 0
+        while i <= L * 4
+            tab.push(0)
+            i = i + 1
+        end
+        a = -63
+        while a <= 63
+            d = fragua_round(fx_sin(Fixed(a)) * L / fx_cos(Fixed(a)))
+            if d >= -2 * L and d <= 2 * L
+                tab[d + 2 * L] = a
+            end
+            a = a + 1
+        end
+        # (the gaps of the steep end take the angle before them)
+        i = 2 * L + 1
+        while i <= L * 4
+            if tab[i] == 0
+                tab[i] = tab[i - 1]
+            end
+            if tab[4 * L - i] == 0
+                tab[4 * L - i] = tab[4 * L - i + 1]
+            end
+            i = i + 1
+        end
+        self.atan = tab
+        self.place(n, n.x, n.y)
+        if self.engine >= 0
+            snd = engine_sound()
+            if snd >= 0
+                sound_volume(self.engine, self.engine_volume)
+                sound_loop(snd, self.engine)
+            end
+        end
+    end
+
+    # Back on the road at x, on the ground (for a new life after a crash)
+    func respawn(n: Node, x: Int)
+        self.place(n, x, ground_y(x, 0))
+        self.speed = 0
+        n.emit("respawned", 0)
+    end
+
+    func place(n: Node, x: Int, y: Int)
+        self.px = Fixed(x)
+        self.py = Fixed(y)
+        self.vy = 0
+        self.pitch = 0
+        self.pitch_v = 0
+        self.crashed = false
+        self.on_ground = true
+        # (the ground under the front wheel; the back one's if there is no map yet)
+        self.front_y = ground_y(x + self.wheelbase, y - self.wheelbase - self.climb)
+        if self.front_y > y + 2 * self.wheelbase
+            self.front_y = y
+        end
+        n.x = x
+        n.y = y
+        self.lx = x
+        self.ly = y
+    end
+
+    # The slope between the back wheel's ground and the front one's, in degrees (up to the right: more than 0)
+    func slope(back: Int, front: Int) -> Int
+        d = back - front
+        L = self.wheelbase
+        if d > 2 * L
+            d = 2 * L
+        elif d < -2 * L
+            d = -2 * L
+        end
+        return self.atan[d + 2 * L]
+    end
+
+    func crash(n: Node, why: Int)
+        self.crashed = true
+        self.speed = 0
+        self.vy = 0
+        self.pitch_v = 0
+        n.emit("crashed", why)
+    end
+
+    func process(n: Node, delta: Int)
+    end
+
+    func physics_process(n: Node)
+        if n.x != self.lx or n.y != self.ly
+            self.place(n, n.x, n.y)
+        end
+        gas = false
+        brake = false
+        up = false
+        down = false
+        if self.player
+            gas = action_pressed("right")
+            brake = action_pressed("left")
+            up = action_pressed("up") or action_pressed("fire")
+            down = action_pressed("down")
+        else
+            gas = self.speed < self.ai_speed
+            brake = self.speed > self.ai_speed + Fixed(0.5)
+            # (in the air it keeps the bike level)
+            up = self.pitch < Fixed(-3)
+            down = self.pitch > Fixed(3)
+        end
+        if not self.crashed
+            if self.on_ground
+                self.ride(n, gas, brake, up)
+            else
+                self.fly(n, up, down)
+            end
+        end
+        n.x = Int(self.px)
+        n.y = Int(self.py)
+        self.lx = n.x
+        self.ly = n.y
+        self.picture(n)
+        self.sound(n, gas)
+    end
+
+    # On the ground: the speed, the wheelie, a wall in front, and the ground it follows (or takes off from)
+    func ride(n: Node, gas: Bool, brake: Bool, up: Bool)
+        if gas
+            self.speed = self.speed + self.accel
+        elif brake
+            self.speed = self.speed - self.brake
+        else
+            self.speed = self.speed - self.drag
+        end
+        # (uphill slows it down, downhill speeds it up)
+        self.speed = self.speed - self.gravity * fx_sin(Fixed(self.ground_angle)) / 2
+        if self.speed > self.top_speed
+            self.speed = self.top_speed
+        elif self.speed < 0
+            self.speed = 0
+        end
+        x = Int(self.px + self.speed)
+        y = Int(self.py)
+        L = self.wheelbase
+        back = ground_y(x, y - self.climb)
+        front = self.front_y
+        front_down = self.pitch - self.ground_angle < Fixed(8)
+        if front_down
+            front = ground_y(x + L, self.front_y - self.climb)
+        end
+        if back < y - self.climb or (front_down and front < self.front_y - self.climb)
+            if self.speed > self.wall_speed
+                self.crash(n, CRASH_WALL)
+            else
+                self.speed = 0
+            end
+            return
+        end
+        if not front_down
+            front = ground_y(x + L, back - L - self.climb)
+        end
+        # (where the ground drops away, at the top of a ramp, the front wheel goes down little by little)
+        if front > self.front_y + self.climb
+            front = self.front_y + self.climb
+        end
+        self.px = self.px + self.speed
+        fall = self.py + self.vy + self.gravity
+        if fall < Fixed(back - 2)
+            # the ground drops away faster than it falls (the top of a ramp): it flies
+            self.on_ground = false
+            self.vy = self.vy + self.gravity
+            self.py = fall
+            n.emit("took_off", 0)
+            return
+        end
+        self.vy = Fixed(back) - self.py
+        self.py = Fixed(back)
+        self.front_y = front
+        self.ground_angle = self.slope(back, front)
+        g = Fixed(self.ground_angle)
+        if up and self.speed > Fixed(1)
+            # (it lifts less the higher it is: around the balance angle the weight holds it)
+            self.pitch_v = (self.pitch_v + self.wheelie - (self.pitch - g) * self.wheelie / self.balance) * Fixed(0.9)
+        else
+            self.pitch_v = self.pitch_v - self.wheelie
+        end
+        self.pitch = self.pitch + self.pitch_v
+        if self.pitch <= g
+            self.pitch = g
+            self.pitch_v = 0
+        elif self.pitch > Fixed(self.max_pitch)
+            self.crash(n, CRASH_FLIPPED)
+        end
+        if self.py > Fixed(fragua_tree.cm_y + fragua_tree.cm_h * fragua_tree.cm_tile)
+            self.crash(n, CRASH_FELL)
+        end
+    end
+
+    # In the air: gravity, the nose with "up" and "down", and the landing
+    func fly(n: Node, up: Bool, down: Bool)
+        if up
+            self.pitch_v = self.pitch_v + self.wheelie / 2
+        elif down
+            self.pitch_v = self.pitch_v - self.wheelie / 2
+        end
+        # (with nothing pressed it levels itself, slowly)
+        self.pitch_v = (self.pitch_v - self.pitch / 40) * Fixed(0.9)
+        self.pitch = self.pitch + self.pitch_v
+        y0 = Int(self.py)
+        self.vy = self.vy + self.gravity
+        if self.vy > Fixed(12)
+            self.vy = Fixed(12)
+        end
+        self.px = self.px + self.speed
+        self.py = self.py + self.vy
+        x = Int(self.px)
+        y = Int(self.py)
+        L = self.wheelbase
+        back = ground_y(x, y0 - self.climb)
+        if back < y0 - self.climb
+            self.crash(n, CRASH_WALL)
+            return
+        end
+        p = Int(self.pitch)
+        fwx = x + Int(fx_cos(Fixed(p)) * L)
+        fwy = y - Int(fx_sin(Fixed(p)) * L)
+        front = ground_y(fwx, fwy - self.climb - 12)
+        if y < back and fwy < front
+            if y > fragua_tree.cm_y + fragua_tree.cm_h * fragua_tree.cm_tile
+                self.crash(n, CRASH_FELL)
+            end
+            return
+        end
+        # it touches: the ground's slope there, against the bike's
+        gb = ground_y(x + L, back - L - self.climb)
+        g = self.slope(back, gb)
+        diff = p - g
+        if diff < 0
+            diff = 0 - diff
+        end
+        self.py = Fixed(back)
+        self.front_y = gb
+        self.ground_angle = g
+        fell = self.vy
+        self.vy = 0
+        self.on_ground = true
+        if fell > self.land_speed or diff > self.land_angle
+            self.pitch = Fixed(g)
+            self.crash(n, CRASH_LANDING)
+            return
+        end
+        if self.pitch < Fixed(g)
+            self.pitch = Fixed(g)
+        end
+        self.pitch_v = 0
+        n.emit("landed", Int(fell * 16))
+    end
+
+    # The frame of its picture by its angle
+    func picture(n: Node)
+        var a: Node = n
+        if n.sprite == nil
+            a = nil
+            if n.children.length > 0 and n.children[0].sprite != nil
+                a = n.children[0]
+            end
+        end
+        if a == nil or a.sprite.image == nil
+            return
+        end
+        f = self.frame_zero + fragua_round(self.pitch / self.frame_step)
+        if f < 0
+            f = 0
+        elif f >= a.sprite.image.frames
+            f = a.sprite.image.frames - 1
+        end
+        a.sprite.frame = f
+    end
+
+    # The gear and the revs by the speed, and the engine's tone by the revs
+    func sound(n: Node, gas: Bool)
+        g = 1 + Int(self.speed * self.gears / self.top_speed)
+        if g > self.gears
+            g = self.gears
+        end
+        if g != self.gear
+            self.gear = g
+            n.emit("gear", g)
+        end
+        target = 20
+        if self.crashed
+            target = 0
+        elif not self.on_ground
+            if gas
+                target = 100
+            else
+                target = 40
+            end
+        else
+            within = Int(self.speed * self.gears * 100 / self.top_speed) - (g - 1) * 100
+            target = 30 + within * 70 / 100
+            if target > 100
+                target = 100
+            end
+        end
+        # (the revs go after it: quickly up, more slowly down)
+        if self.revs < target
+            self.revs = self.revs + 6
+            if self.revs > target
+                self.revs = target
+            end
+        elif self.revs > target
+            self.revs = self.revs - 3
+            if self.revs < target
+                self.revs = target
+            end
+        end
+        if self.engine >= 0
+            per = 1800 - 1440 * self.revs / 100
+            if per != self.period
+                self.period = per
+                sound_period(self.engine, per)
+            end
+        end
     end
 
     func on_signal(n: Node, name: String, from: Node, data: Int)

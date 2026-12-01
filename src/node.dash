@@ -123,6 +123,9 @@ struct CameraData
     cx: Int = 0                   # the world point at the corner of the view
     cy: Int = 0
     current: Bool = true
+    offset_x: Int = 0             # on a scroll screen: the camera looks this far from its target
+    offset_y: Int = 0             # (offset_x = 80: the target 80 pixels left of the middle, more road ahead)
+    smooth: Int = 0               # on a scroll screen: 0 sticks to the target; n goes 1/n of the way each frame
 end
 
 struct LabelData

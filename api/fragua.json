@@ -321,8 +321,8 @@
   },
   "TileMap": {
    "new": "new_tilemap(name, file)",
-   "es": "Un mapa del editor de mapas de Forja (.fmap): sus capas se pintan en el fondo; la capa de choques para a los cuerpos.",
-   "en": "A map of Forja's map editor (.fmap): its layers are painted on the background; the collision layer stops bodies.",
+   "es": "Un mapa del editor de mapas de Forja (.fmap): sus capas se pintan en el fondo; la capa de choques para a los cuerpos. Las rampas (TILE_SLOPE_*) y las formas de set_tile_shape dan la altura del suelo en cada columna (ground_y).",
+   "en": "A map of Forja's map editor (.fmap): its layers are painted on the background; the collision layer stops bodies. Ramps (TILE_SLOPE_*) and the shapes of set_tile_shape give the ground's height in each column (ground_y).",
    "props": {
     "file": {
      "type": "Map",
@@ -354,8 +354,8 @@
   },
   "Camera2D": {
    "new": "new_camera2d(name)",
-   "es": "La cámara: sigue a un nodo, una pantalla cada vez, dentro de sus límites.",
-   "en": "The camera: follows a node, a screen at a time, within its limits.",
+   "es": "La cámara: sigue a un nodo, una pantalla cada vez, dentro de sus límites; en una pantalla de scroll (open_scroll_screen), píxel a píxel con el scroll de hardware.",
+   "en": "The camera: follows a node, a screen at a time, within its limits; on a scroll screen (open_scroll_screen), pixel by pixel with the hardware scroll.",
    "props": {
     "target": {
      "type": "NodePath",
@@ -368,6 +368,24 @@
      "default": "map",
      "es": "Tamaño del mundo, o \"map\": el del primer mapa",
      "en": "Size of the world, or \"map\": the first map's"
+    },
+    "offset_x": {
+     "type": "Int",
+     "default": 0,
+     "es": "Pantalla de scroll: cuánto mira por delante de su objetivo (80: el objetivo 80 píxeles a la izquierda del centro)",
+     "en": "Scroll screen: how far it looks ahead of its target (80: the target 80 pixels left of the middle)",
+     "set": "n.camera.offset_x",
+     "min": -320,
+     "max": 320
+    },
+    "smooth": {
+     "type": "Int",
+     "default": 0,
+     "es": "Pantalla de scroll: 0 va pegada; n recorre 1/n del camino en cada fotograma",
+     "en": "Scroll screen: 0 sticks to the target; n goes 1/n of the way each frame",
+     "set": "n.camera.smooth",
+     "min": 0,
+     "max": 16
     }
    },
    "signals": []
@@ -1217,6 +1235,208 @@
      "en": "Time to shoot"
     }
    ]
+  },
+  "Motorbike": {
+   "es": "Moto (o coche) de lado que va por el suelo del mapa: pendientes y rampas, caballitos, saltos desde lo alto de una rampa; aterriza bien o se estrella según el ángulo y la velocidad. Marchas solas y sonido de motor con el tono según las vueltas. El nodo es donde la rueda de atrás toca el suelo; su dibujo, un fotograma cada frame_step grados.",
+   "en": "Side-view motorbike (or car) that rides the map's ground: slopes and ramps, wheelies, jumps off the top of a ramp; lands well or crashes by its angle and speed. Gears change by themselves; engine sound whose tone follows the revs. The node is where the back wheel touches the ground; its picture, a frame every frame_step degrees.",
+   "props": {
+    "top_speed": {
+     "type": "Fixed",
+     "default": 4,
+     "es": "Velocidad máxima (píxeles por paso)",
+     "en": "Top speed (pixels a step)",
+     "set": "b.top_speed",
+     "min": 0,
+     "max": 8
+    },
+    "accel": {
+     "type": "Fixed",
+     "default": 0.06,
+     "es": "Aceleración por paso con \"right\"",
+     "en": "Acceleration a step with \"right\"",
+     "set": "b.accel",
+     "min": 0,
+     "max": 2
+    },
+    "brake": {
+     "type": "Fixed",
+     "default": 0.15,
+     "es": "Frenada con \"left\"",
+     "en": "Braking with \"left\"",
+     "set": "b.brake",
+     "min": 0,
+     "max": 2
+    },
+    "drag": {
+     "type": "Fixed",
+     "default": 0.015,
+     "es": "Rozamiento sin mando",
+     "en": "Drag without input",
+     "set": "b.drag",
+     "min": 0,
+     "max": 2
+    },
+    "gears": {
+     "type": "Int",
+     "default": 4,
+     "es": "Marchas (cambian solas)",
+     "en": "Gears (they change by themselves)",
+     "set": "b.gears",
+     "min": 1,
+     "max": 6
+    },
+    "gravity": {
+     "type": "Fixed",
+     "default": 0.25,
+     "es": "Gravedad",
+     "en": "Gravity",
+     "set": "b.gravity",
+     "min": 0,
+     "max": 4
+    },
+    "wheelbase": {
+     "type": "Int",
+     "default": 26,
+     "es": "Píxeles de la rueda de atrás a la de delante",
+     "en": "Pixels from the back wheel to the front one",
+     "set": "b.wheelbase",
+     "min": 4,
+     "max": 64
+    },
+    "climb": {
+     "type": "Int",
+     "default": 6,
+     "es": "El escalón más alto que sube (más alto es un muro)",
+     "en": "The highest step it rides up (higher is a wall)",
+     "set": "b.climb",
+     "min": 1,
+     "max": 16
+    },
+    "wheelie": {
+     "type": "Fixed",
+     "default": 0.5,
+     "es": "Lo deprisa que \"up\" levanta la rueda de delante",
+     "en": "How fast \"up\" lifts the front wheel",
+     "set": "b.wheelie",
+     "min": 0,
+     "max": 4
+    },
+    "max_pitch": {
+     "type": "Int",
+     "default": 70,
+     "es": "Un caballito de más grados se cae hacia atrás",
+     "en": "A wheelie beyond this many degrees falls over backwards",
+     "set": "b.max_pitch",
+     "min": 10,
+     "max": 89
+    },
+    "land_angle": {
+     "type": "Int",
+     "default": 30,
+     "es": "Aterrizar con más diferencia (grados) con la pendiente estrella",
+     "en": "Landing further than this (degrees) from the ground's slope crashes",
+     "set": "b.land_angle",
+     "min": 0,
+     "max": 90
+    },
+    "land_speed": {
+     "type": "Fixed",
+     "default": 7,
+     "es": "Caer más deprisa que esto (píxeles por paso) estrella",
+     "en": "Landing faster than this (pixels a step) crashes",
+     "set": "b.land_speed",
+     "min": 0,
+     "max": 12
+    },
+    "wall_speed": {
+     "type": "Fixed",
+     "default": 1.5,
+     "es": "Chocar con un muro más deprisa estrella; más despacio, para",
+     "en": "Hitting a wall faster crashes; slower, it stops",
+     "set": "b.wall_speed",
+     "min": 0,
+     "max": 8
+    },
+    "player": {
+     "type": "Bool",
+     "default": true,
+     "es": "La lleva el jugador (\"right\" gas, \"left\" freno, \"up\" o \"fire\" caballito, en el aire \"up\" y \"down\" la giran)",
+     "en": "Driven by the player (\"right\" gas, \"left\" brake, \"up\" or \"fire\" wheelie; in the air \"up\" and \"down\" turn it)",
+     "set": "b.player"
+    },
+    "ai_speed": {
+     "type": "Fixed",
+     "default": 3,
+     "es": "Sin jugador: la velocidad que mantiene (un rival)",
+     "en": "Without a player: the speed it keeps (a rival)",
+     "set": "b.ai_speed",
+     "min": 0,
+     "max": 8
+    },
+    "frame_step": {
+     "type": "Int",
+     "default": 10,
+     "es": "Su dibujo: un fotograma cada tantos grados",
+     "en": "Its picture: a frame every so many degrees",
+     "set": "b.frame_step",
+     "min": 1,
+     "max": 45
+    },
+    "frame_zero": {
+     "type": "Int",
+     "default": 2,
+     "es": "El fotograma de la moto recta (los de antes, morro abajo)",
+     "en": "The frame of the bike level (the ones before it, nose down)",
+     "set": "b.frame_zero",
+     "min": 0,
+     "max": 32
+    },
+    "engine": {
+     "type": "Int",
+     "default": -1,
+     "es": "Canal de sonido del motor (0-3); -1 sin sonido",
+     "en": "Sound channel of the engine (0-3); -1 no sound",
+     "set": "b.engine",
+     "min": -1,
+     "max": 3
+    },
+    "engine_volume": {
+     "type": "Int",
+     "default": 40,
+     "es": "Volumen del motor",
+     "en": "Engine volume",
+     "set": "b.engine_volume",
+     "min": 0,
+     "max": 64
+    }
+   },
+   "signals": [
+    {
+     "name": "took_off",
+     "es": "Despegó (lo alto de una rampa, un bache)",
+     "en": "Took off (the top of a ramp, a bump)"
+    },
+    {
+     "name": "landed",
+     "es": "Aterrizó bien (data: velocidad de caída en 1/16 de píxel)",
+     "en": "Landed well (data: falling speed in 1/16 pixel)"
+    },
+    {
+     "name": "gear",
+     "es": "Cambió de marcha (data: la marcha)",
+     "en": "Changed gear (data: the gear)"
+    },
+    {
+     "name": "crashed",
+     "es": "Se estrelló (data: CRASH_WALL 1, CRASH_LANDING 2, CRASH_FLIPPED 3, CRASH_FELL 4); queda parada hasta respawn(n, x)",
+     "en": "Crashed (data: CRASH_WALL 1, CRASH_LANDING 2, CRASH_FLIPPED 3, CRASH_FELL 4); it stands still until respawn(n, x)"
+    },
+    {
+     "name": "respawned",
+     "es": "Volvió a la carretera (respawn)",
+     "en": "Back on the road (respawn)"
+    }
+   ]
   }
  },
  "actions": {
@@ -1643,6 +1863,97 @@
    "sig": "play_facing(n, anim, facing), move_node(n, dx, dy), send_signal(to, name, from, data)",
    "es": "Ayudas que usan los comportamientos.",
    "en": "Helpers the behaviours use."
+  },
+  {
+   "group": "world",
+   "sig": "open_scroll_screen(width, height, depth) -> Screen",
+   "es": "Una pantalla de scroll de hardware: enseña width x height de un bitmap más ancho que el chipset mueve píxel a píxel, con doble búfer. El primer mapa se pinta según entra (tan largo como sea) y la cámara sigue píxel a píxel. Solo en horizontal; el mundo empieza arriba (set_view(0, 0, ancho, alto)) y debajo va el marcador (nodos ui). Los sprites son BOBs que guardan lo que tapan. nil si no hay memoria de chip.",
+   "en": "A hardware scroll screen: shows width x height of a wider bitmap that the chipset moves pixel by pixel, double buffered. The first map is painted as it comes in (as long as it is) and the camera follows pixel by pixel. Horizontal only; the world starts at the top (set_view(0, 0, width, height)) and the score bar goes under it (ui nodes). Sprites are BOBs that keep what they cover. nil without chip memory.",
+   "example": "s = open_scroll_screen(320, 256, 4)"
+  },
+  {
+   "group": "world",
+   "sig": "new_tilemap_empty(name, width, height, tileset: Image) -> Node",
+   "es": "Un mapa vacío hecho por código: capa 0 la que se pinta, capa 1 la de choques. Se llena con map_set y map_stamp, también mientras corre el juego.",
+   "en": "An empty map made by code: layer 0 is painted, layer 1 is the collision layer. Filled with map_set and map_stamp, also while the game runs.",
+   "example": "road = new_tilemap_empty(\"Road\", 1000, 14, tiles)"
+  },
+  {
+   "group": "world",
+   "sig": "map_set(map, col, row, tile, kind), map_stamp(map, col, row, tiles: [Int], w, kind)",
+   "es": "Pone una celda (tile que se pinta y tipo de choque), o un bloque de w celdas por fila (un coche, un autobús: obstáculos que salen al avanzar). En una pantalla de scroll se ve al entrar.",
+   "en": "Sets a cell (tile painted and collision kind), or a block of w cells a row (a car, a bus: obstacles that come up as you ride). On a scroll screen it shows when it comes in.",
+   "example": "map_stamp(road, c, 10, [8, 9, 10], 3, TILE_SOLID)"
+  },
+  {
+   "group": "physics",
+   "sig": "ground_y(wx, wy) -> Int, solid_at(wx, wy) -> Bool",
+   "es": "El suelo en x = wx desde wy hacia abajo (rampas y pendientes incluidas; si wy está dentro del suelo, su superficie, más arriba); el fondo del mapa + 1000 en un hoyo. solid_at: el punto está dentro del suelo.",
+   "en": "The ground at x = wx from wy down (ramps and slopes included; if wy is inside the ground, its surface, above); the map's bottom + 1000 in a hole. solid_at: the point is inside the ground.",
+   "example": "y = ground_y(bike.x, 0)"
+  },
+  {
+   "group": "physics",
+   "sig": "set_tile_shape(kind, heights: [Int]), tile_height(kind, lx) -> Int",
+   "es": "La forma de un tipo de tile de choque propio (11 a 31): la altura del suelo en cada columna, en píxeles desde abajo. Ya hay TILE_SLOPE_UP y TILE_SLOPE_DOWN (45 grados) y las suaves TILE_SLOPE_UP_LOW, TILE_SLOPE_UP_HIGH, TILE_SLOPE_DOWN_HIGH y TILE_SLOPE_DOWN_LOW (media altura cada una).",
+   "en": "The shape of a collision tile kind of your own (11 to 31): the ground's height in each column, in pixels from the bottom. There are already TILE_SLOPE_UP and TILE_SLOPE_DOWN (45 degrees) and the gentle TILE_SLOPE_UP_LOW, TILE_SLOPE_UP_HIGH, TILE_SLOPE_DOWN_HIGH and TILE_SLOPE_DOWN_LOW (half a tile each).",
+   "example": "set_tile_shape(11, [2, 4, 8, 16])"
+  },
+  {
+   "group": "sound",
+   "sig": "engine_sound() -> Int",
+   "es": "Un sonido de motor hecho aquí (una vuelta del motor) para tocar en bucle y cambiar su tono con sound_period; Motorbike lo usa con su propiedad engine.",
+   "en": "An engine sound made here (one turn of a motor) to loop and change its tone with sound_period; Motorbike uses it with its engine property.",
+   "example": "sound_loop(engine_sound(), 0)"
+  },
+  {
+   "group": "lights",
+   "sig": "led_palette(colors: [Int]), led_pen(c, tone) -> Int",
+   "es": "La paleta de luces: el color 0 negro y cada color LED (0xRRGGBB) con tres lápices: halo tenue (LED_HALO), encendido (LED_LIT) y centro casi blanco (LED_CORE). 4 planos: 5 colores; 5 planos: 10.",
+   "en": "The lights palette: colour 0 black and each LED colour (0xRRGGBB) with three pens: dim halo (LED_HALO), lit (LED_LIT) and almost white core (LED_CORE). 4 planes: 5 colours; 5 planes: 10.",
+   "example": "led_palette([0x40FF40, 0x00C8FF, 0xFF3030])"
+  },
+  {
+   "group": "lights",
+   "sig": "led_grid(pitch, size), led_dot(x, y, c)",
+   "es": "La rejilla de LEDs: uno cada pitch píxeles (4 por defecto), de 1 o 2 píxeles encendidos, con su halo y negro entre ellos. led_dot pinta uno.",
+   "en": "The LED grid: one every pitch pixels (4 by default), of 1 or 2 lit pixels, with its halo and black between them. led_dot paints one.",
+   "example": "led_grid(5, 2)"
+  },
+  {
+   "group": "lights",
+   "sig": "led_fill(x, y, w, h, c), led_poly(points: [Int], c), led_circle(cx, cy, r, c)",
+   "es": "Rellena un rectángulo, un polígono (x0, y0, x1, y1...) o un círculo con LEDs del color c: la rejilla cuenta desde la esquina de donde se dibuja, así que rellenos vecinos casan.",
+   "en": "Fills a rectangle, a polygon (x0, y0, x1, y1...) or a circle with LEDs of colour c: the grid counts from the corner of where it draws, so neighbouring fills match.",
+   "example": "led_fill(0, 192, 320, 32, 0)"
+  },
+  {
+   "group": "lights",
+   "sig": "led_tile(img: Image, frame, kind, c)",
+   "es": "Un fotograma de un tileset relleno de LEDs con la forma de un tipo de tile de choque (lo que se ve es lo que pisan los vehículos).",
+   "en": "A tileset frame filled with LEDs in the shape of a collision tile kind (what you see is what vehicles ride on).",
+   "example": "led_tile(tiles, 1, TILE_SLOPE_UP, 0)"
+  },
+  {
+   "group": "lights",
+   "sig": "led_text(x, y, text, c), led_text_width(text) -> Int",
+   "es": "Letras grandes de LEDs (3 x 5 puntos): letras, cifras y - : . + / !",
+   "en": "Big LED letters (3 x 5 dots): letters, digits and - : . + / !",
+   "example": "led_text(8, 236, \"GO\", 3)"
+  },
+  {
+   "group": "lights",
+   "sig": "neon_line(x1, y1, x2, y2, c), neon_lines(points: [Int], c, closed: Bool), neon_box(x, y, w, h, c), neon_circle(cx, cy, r, c)",
+   "es": "Tubos de neón de 5 píxeles: el centro casi blanco, el color vivo y un resplandor tenue. Dentro de la imagen donde se pinta: fuera, gfx_* escribe en otra memoria.",
+   "en": "Neon tubes 5 pixels thick: almost white core, the vivid colour and a dim glow. Inside the picture you draw on: out of it, gfx_* writes over other memory.",
+   "example": "neon_lines([0, 10, 20, 2, 40, 10], 1, false)"
+  },
+  {
+   "group": "lights",
+   "sig": "rotate_points(points: [Int], cx, cy, angle) -> [Int]",
+   "es": "Los puntos girados angle grados alrededor de cx, cy (contra las agujas del reloj en pantalla): para dibujar los fotogramas de una moto que levanta la rueda.",
+   "en": "The points turned angle degrees around cx, cy (anticlockwise on the screen): to draw the frames of a bike lifting its wheel.",
+   "example": "neon_lines(rotate_points(frame, 14, 31, 20), 1, false)"
   }
  ]
 }

@@ -21,7 +21,7 @@ T = {
            "code": "Código", "example": "Ejemplo",
            "groups": {"tree": "El árbol", "node": "Métodos de Node", "physics": "Física", "world": "El mundo",
                       "input": "Entrada", "game": "Variables del juego", "sound": "Sonido", "effects": "Efectos",
-                      "behaviors": "Para comportamientos"}},
+                      "behaviors": "Para comportamientos", "lights": "Luces: LEDs y neón"}},
     "en": {"title": "Fragua reference", "intro": "Made from `api/fragua.json` by `tools/gen_referencia.py`: do not edit by hand. "
            "The scene format is in `docs/ESCENAS.md` (Spanish).",
            "common": "Properties of every node", "nodes": "Nodes", "behaviors": "Ready-made behaviours",
@@ -30,7 +30,7 @@ T = {
            "code": "Code", "example": "Example",
            "groups": {"tree": "The tree", "node": "Node methods", "physics": "Physics", "world": "The world",
                       "input": "Input", "game": "Game variables", "sound": "Sound", "effects": "Effects",
-                      "behaviors": "For behaviours"}},
+                      "behaviors": "For behaviours", "lights": "Lights: LEDs and neon"}},
 }
 
 

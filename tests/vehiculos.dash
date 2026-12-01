@@ -1,0 +1,215 @@
+# Vehicles without a screen: the ground of each kind of tile (ground_y, solid_at, set_tile_shape), a Motorbike that
+# rides the flat, flies off a ramp and lands, stops at a wall when slow and crashes into it when fast, lands well or
+# crashes from a height, and falls over with a wheelie too long; and the LED and neon drawing, pixel by pixel.
+# Ends with "TODO BIEN".
+
+import "../fragua.dash"
+
+var fallos: Int = 0
+var oidas: String = ""
+
+func ver(paso: String, cierto: Bool)
+    if cierto
+        Print "bien: " + paso
+    else
+        Print "FALLO: " + paso
+        fallos = fallos + 1
+    end
+end
+
+struct Oye: Script
+    veces: Int = 0
+    func ready(n: Node)
+    end
+    func process(n: Node, delta: Int)
+    end
+    func physics_process(n: Node)
+    end
+    func on_signal(n: Node, name: String, from: Node, data: Int)
+        if name != "gear"
+            if name == "crashed"
+                oidas = oidas + name + ":#{data} "
+            else
+                oidas = oidas + name + " "
+            end
+        end
+    end
+end
+
+# The map: 40 x 10 cells of 16, the ground's top at y = 128 (row 8), and in some columns other things
+func mapa() -> Node
+    img = new_image(16, 16, 1, 2)
+    m = new_tilemap_empty("Mapa", 40, 10, img)
+    for c in (0..39)
+        if c != 38
+            map_set(m, c, 8, 1, TILE_SOLID)
+            map_set(m, c, 9, 1, TILE_SOLID)
+        end
+    end
+    map_set(m, 3, 7, 1, TILE_SLOPE_UP)
+    map_set(m, 5, 7, 1, TILE_SLOPE_UP_LOW)
+    map_set(m, 6, 7, 1, TILE_SLOPE_UP_HIGH)
+    map_set(m, 7, 7, 1, TILE_SLOPE_DOWN_HIGH)
+    map_set(m, 8, 7, 1, TILE_SLOPE_DOWN_LOW)
+    map_set(m, 9, 7, 1, 11)
+    return m
+end
+
+# n steps of the tree's physics (as run() does them)
+func pasos(n: Int)
+    i = 0
+    while i < n
+        fragua_input_update()
+        fragua_mark_active()
+        fragua_physics_step()
+        fragua_signals()
+        i = i + 1
+    end
+end
+
+# A bike on the map at x, y: a new tree each time
+func moto(m: Node, x: Int, y: Int, b: Motorbike) -> Node
+    root = new_node("Nivel")
+    root.add_child(m)
+    n = new_node2d("Moto", x, y)
+    n.add_behavior(b)
+    n.script = Oye()
+    root.add_child(n)
+    oidas = ""
+    fragua_set_root(root)
+    fragua_mark_active()
+    return n
+end
+
+func suelo()
+    m = mapa()
+    root = new_node("Nivel")
+    root.add_child(m)
+    fragua_set_root(root)
+    fragua_mark_active()
+    set_tile_shape(11, [4, 8, 12, 16])
+    ver("llano", ground_y(5, 0) == 128 and ground_y(5, 120) == 128)
+    ver("dentro del suelo: su superficie, más arriba", ground_y(5, 140) == 128)
+    ver("pendiente de 45 grados: #{ground_y(48, 0)} #{ground_y(63, 0)}", ground_y(48, 0) == 127 and ground_y(63, 0) == 112)
+    ver("pendiente suave: #{ground_y(95, 0)} #{ground_y(96, 0)} #{ground_y(111, 0)}", ground_y(95, 0) == 120 and ground_y(96, 0) == 120 and ground_y(111, 0) == 112)
+    ver("bajada suave: #{ground_y(112, 0)} #{ground_y(143, 0)}", ground_y(112, 0) == 112 and ground_y(143, 0) == 128)
+    ver("forma propia: #{ground_y(144, 0)} #{ground_y(159, 0)}", ground_y(144, 0) == 124 and ground_y(159, 0) == 112)
+    ver("hoyo", ground_y(38 * 16 + 4, 0) == 160 + 1000)
+    ver("solid_at", solid_at(5, 130) and not solid_at(5, 120) and solid_at(63, 113) and not solid_at(48, 120))
+    fragua_set_root(nil)
+end
+
+func motos()
+    # on the flat, at its speed
+    b = Motorbike()
+    b.player = false
+    b.ai_speed = Fixed(3)
+    n = moto(mapa(), 200, 128, b)
+    pasos(100)
+    ver("rueda por el llano: #{n.x} #{n.y} #{b.speed}", n.x > 400 and n.y == 128 and b.speed > Fixed(2.5) and not b.crashed)
+    fragua_set_root(nil)
+
+    # off a ramp: flies and lands
+    m = mapa()
+    map_set(m, 15, 7, 1, TILE_SLOPE_UP)
+    map_set(m, 16, 7, 1, TILE_SOLID)
+    map_set(m, 16, 6, 1, TILE_SLOPE_UP)
+    b = Motorbike()
+    b.player = false
+    b.ai_speed = Fixed(4)
+    n = moto(m, 170, 128, b)
+    b.speed = Fixed(4)
+    pasos(90)
+    ver("rampa: #{n.x} " + oidas, oidas == "took_off landed " and n.y == 128 and n.x > 400)
+    fragua_set_root(nil)
+
+    # a wall: slow, it stops; fast, it crashes
+    m = mapa()
+    map_set(m, 20, 7, 1, TILE_SOLID)
+    map_set(m, 20, 6, 1, TILE_SOLID)
+    b = Motorbike()
+    b.player = false
+    b.ai_speed = Fixed(1)
+    n = moto(m, 250, 128, b)
+    pasos(150)
+    ver("despacio contra un muro, se para: #{n.x} " + oidas, oidas == "" and n.x < 300 and n.x > 280 and not b.crashed)
+    fragua_set_root(nil)
+    m = mapa()
+    map_set(m, 20, 7, 1, TILE_SOLID)
+    b = Motorbike()
+    b.player = false
+    b.ai_speed = Fixed(3)
+    n = moto(m, 200, 128, b)
+    b.speed = Fixed(3)
+    pasos(60)
+    ver("deprisa contra un muro: " + oidas, oidas == "crashed:#{CRASH_WALL} " and b.crashed and n.x < 320)
+    fragua_set_root(nil)
+
+    # from a height: from 40 pixels it lands, from 120 it crashes
+    b = Motorbike()
+    b.player = false
+    b.ai_speed = Fixed(0)
+    n = moto(mapa(), 200, 88, b)
+    pasos(60)
+    ver("cae de 40: " + oidas, oidas == "took_off landed " and n.y == 128)
+    fragua_set_root(nil)
+    b = Motorbike()
+    b.player = false
+    b.ai_speed = Fixed(0)
+    n = moto(mapa(), 200, 8, b)
+    pasos(80)
+    ver("cae de 120: " + oidas, oidas == "took_off crashed:#{CRASH_LANDING} ")
+    fragua_set_root(nil)
+
+    # a wheelie: "up" lifts the front, and it settles around b.balance; past max_pitch it falls over backwards
+    b = Motorbike()
+    b.max_pitch = 30
+    n = moto(mapa(), 200, 128, b)
+    b.speed = Fixed(3)
+    action_force("right", true)
+    action_force("up", true)
+    pasos(6)
+    ver("caballito: #{b.pitch}", b.pitch > Fixed(5) and not b.crashed)
+    pasos(60)
+    ver("se cae hacia atrás: " + oidas, oidas == "crashed:#{CRASH_FLIPPED} ")
+    action_force("up", false)
+    action_force("right", false)
+    b.respawn(n, 300)
+    pasos(2)
+    ver("vuelve a la carretera", not b.crashed and n.x == 300 and n.y == 128)
+    fragua_set_root(nil)
+end
+
+func leds()
+    img = new_image(16, 16, 2, 4)
+    img.paint_start()
+    led_fill(0, 0, 16, 8, 1)
+    neon_line(2, 12, 13, 12, 2)
+    a = gfx_pixel_read(2, 2)
+    h = gfx_pixel_read(3, 2)
+    v = gfx_pixel_read(4, 2)
+    c0 = gfx_pixel_read(7, 12)
+    c1 = gfx_pixel_read(7, 11)
+    c2 = gfx_pixel_read(7, 10)
+    img.paint_end()
+    ver("led_fill: #{a} #{h} #{v}", a == led_pen(1, LED_LIT) and h == led_pen(1, LED_HALO) and v == 0)
+    ver("neon_line: #{c0} #{c1} #{c2}", c0 == led_pen(2, LED_CORE) and c1 == led_pen(2, LED_LIT) and c2 == led_pen(2, LED_HALO))
+    led_tile(img, 1, TILE_SLOPE_UP, 0)
+    img.paint_start()
+    a = gfx_pixel_read(16 + 2, 14)
+    v = gfx_pixel_read(16 + 2, 2)
+    d = gfx_pixel_read(16 + 14, 2)
+    img.paint_end()
+    ver("led_tile: #{a} #{v} #{d}", a == led_pen(0, LED_LIT) and v == 0 and d == led_pen(0, LED_LIT))
+    r = rotate_points([10, 0, 0, -10], 0, 0, 90)
+    ver("rotate_points: #{r[0]} #{r[1]} #{r[2]} #{r[3]}", r[0] == 0 and r[1] == -10 and r[2] == -10 and r[3] == 0)
+end
+
+Main
+    suelo()
+    motos()
+    leds()
+    if fallos == 0
+        Print "TODO BIEN"
+    end
+end

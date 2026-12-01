@@ -16,8 +16,9 @@ capa 2, en `docs/FRAGUA_LOOP.md`. La API está en inglés, como la de los builti
 
 ## Requisitos
 
-Dash 2.17 o posterior (`./dash` o `./dash --gcc`). La máquina base es un A1200; en un A500 funciona con menos cosas
-en pantalla.
+Dash 2.17 o posterior (`./dash` o `./dash --gcc`); el scroll de hardware (`open_scroll_screen`) necesita el Dash de
+`main` con `scroll_screen_open` (PR #232). La máquina base es un A1200; en un A500 funciona con menos cosas en
+pantalla.
 
 ## Capa 2 en un vistazo
 
@@ -69,13 +70,22 @@ end
   por fotograma.
 - **Tipos de nodo:** `Node`, `Node2D`, `Sprite2D`, `AnimatedSprite2D`, `HardwareSprite2D`, `CollisionShape2D` (caja
   o círculo), `Body2D` (`move_and_slide`, plataformas de un sentido, pendientes, rebote), `StaticBody2D`, `Area2D`,
-  `TileMap`, `Camera2D` (por pantallazos), `Label`, `ColorRect`, `Timer`, `AudioPlayer`, `Particles2D`.
+  `TileMap`, `Camera2D` (por pantallazos o con scroll de hardware), `Label`, `ColorRect`, `Timer`, `AudioPlayer`, `Particles2D`.
 - **Comportamientos listos:** `Platformer`, `EightWay`, `Bullet`, `Follow`, `Patrol`, `BounceEdges`, `Wrap`,
-  `DestroyOffscreen`, `Health`, `Damage`, `Pickup`, `Draggable`, `Blink`.
+  `DestroyOffscreen`, `Health`, `Damage`, `Pickup`, `Draggable`, `Blink`, `Vehicle`, `Motorbike`, `Sine`, `Shooter`.
 - **Escenas:** un `.escena` (JSON) con nodos, propiedades, scripts, comportamientos, escenas dentro de escenas y
   eventos con acciones; `tools/escena.py` lo convierte en un `.dash` legible (`scene_enemy()` da un árbol nuevo
   cada vez). Formato: `docs/ESCENAS.md`.
 - **Isométrico:** `set_isometric(true)`: suelo en rombos, orden por profundidad, choques en el plano.
+- **Scroll de hardware:** `open_scroll_screen(320, 256, 4)`: el mapa pasa píxel a píxel, tan largo como sea, y la
+  cámara sigue a su objetivo (`offset_x` para ver más por delante). Solo en horizontal, con el marcador debajo.
+- **Vehículos:** el comportamiento `Motorbike` (gas, freno, marchas solas, caballitos, saltos desde las rampas;
+  aterriza bien o se estrella según el ángulo y la velocidad; sonido de motor con el tono según las vueltas).
+  Rampas y pendientes en el mapa (`TILE_SLOPE_*`, `set_tile_shape`), `ground_y` y mapas hechos por código
+  (`new_tilemap_empty`, `map_set`, `map_stamp`) para poner obstáculos según se avanza.
+- **Luces:** `led_palette` (pocos colores vivos sobre negro, cada uno con su halo), rellenos de LEDs (`led_fill`,
+  `led_poly`, `led_tile`, `led_text`) y tubos de neón (`neon_line`, `neon_lines`, `neon_circle`), con
+  `rotate_points` para los fotogramas de una moto que levanta la rueda.
 - **Referencia entera** (funciones, nodos, propiedades con tipo, valor por defecto y rango, señales,
   comportamientos y acciones): `docs/REFERENCIA.md`, sacada de `api/fragua.json`, que es también lo que usará el
   editor de escenas de Forja para su inspector, su ayuda y su autocompletado.
@@ -141,8 +151,14 @@ que con `./dash --gcc`: los juegos, mejor con `--gcc` por ahora. Detalle y lo qu
 
   ![Isométrico](examples/iso/iso.png)
 
+- `examples/moto_base/`: la base de un juego de motos de lado: carretera con scroll de hardware, rampas, coches y
+  autobuses que salen al avanzar, un rival, caballitos y saltos, con LEDs y neón. Es una muestra de las piezas; el
+  juego se hará con Forja.
+
+  ![Moto](examples/moto_base/moto_base.png)
+
 - `tools/recursos.py` hace las imágenes, mapas y sonidos de los ejemplos.
-- `tests/todas.sh DASH_DIR`: en FS-UAE, por los dos caminos de Dash, `Rect`, el árbol de nodos, las escenas y los
+- `tests/todas.sh DASH_DIR`: en FS-UAE, por los dos caminos de Dash, `Rect`, el árbol de nodos, los vehículos, las escenas y los
   ejemplos en modo demo (juegan solos). `A500=1` también en un A500. `tests/juego.sh` corre un ejemplo
   (`REAL=1`: a velocidad real; `GCC=1`; `PERFIL=1`: perfil de Dash; capturas).
 
