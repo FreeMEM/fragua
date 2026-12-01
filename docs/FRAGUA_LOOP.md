@@ -108,8 +108,9 @@ Orden (cada paso se comprueba en el emulador y deja algo usable):
 - I3. **Forja, la extensión "Escenas"** según `forja/docs/ESCENAS_UX.md`, fases 0 a 4: el formato, árbol e
   inspector, la vista, recursos e instancias (sprites y mapas de las extensiones), y comportamientos. Con ella se
   hace el juego sin escribir código para lo básico.
-- I4. **Mapas para niveles largos de lado**: un nivel muy ancho, cómodo de editar (desplazar, copiar tramos,
-  marcar rampas y obstáculos); y luego tiles en rombo para el isométrico (decidido el 17/11).
+- I4. **Mapas para niveles largos de lado** (lo de lado, hecho el 2026-12-01 en Forja, rama `mapas-moto`: ver la
+  bitácora): un nivel muy ancho, cómodo de editar (desplazar, copiar tramos, marcar rampas y obstáculos); y luego
+  tiles en rombo para el isométrico (decidido el 17/11; sin hacer).
 - I5. **El juego, hecho con Forja**: `examples/moto/` en Fragua, montado con la extensión Escenas, los editores de
   sprites y mapas y el mínimo de código, con todas las imágenes y sonidos.
 - I6. **El curso**: `docs/tutorial/moto.md` y `moto.en.md`, un capítulo por paso, con capturas de Forja, todo el
@@ -218,8 +219,28 @@ Lo de antes. Hechos ya en Dash: el 1 (`bob_paste` programa el blitter), el 2 (`b
    bala.
 8. `mouse_x`/`mouse_y` dan 0 sin ventana: `Draggable` necesita la posición del ratón en una pantalla propia sin
    ventana (sin probar).
+9. **Mapas de más de 1024 columnas** (paso I4, 2026-12-01): `tilemap_create`, `tilemap_resize` y `tilemap_load`
+   no pasan de 1024 celdas por lado. Para niveles de miles de columnas bastaría un tope de celdas (1024 x 1024 en
+   total, por ejemplo) en vez de uno por lado; y la x de los objetos (`WORD` en `_DashMapObject` y en el trozo `OBJS`)
+   no pasa de 32767 píxeles: 2047 columnas de 16.
+10. `screen_save_png` de una pantalla de `scroll_screen_open` no saca la ventana que se ve (parece que el principio
+   del bitmap; sin mirar a fondo): las capturas de un juego con scroll, del emulador.
 
 ## Bitácora
+
+### 2026-12-01 (paso I4, en Forja, rama `mapas-moto`)
+- **Mapas** (`forja/docs/MAPAS_DISENO.md`, sección 10): niveles de hasta 1024 columnas (el tope de `tilemap_create`)
+  con minimapa para ir de un sitio a otro, Alt + flechas, "Ancho x 2"; tramos de todas las capas con sus objetos:
+  copiar, cortar, pegar, repetir a la derecha (Amiga-D), insertar y vaciar. La capa de choques tiene las rampas y
+  cuestas de aquí (`TILE_SLOPE_*`, del 5 al 10, con la cuenta de `fragua_tile_h`); objetos coche, autobús y rival.
+  "Tileset de LEDs": la paleta de `led_palette` y diez tiles por color, uno por tipo de choque, rellenos como
+  `led_tile`; con él, pintar un tile pone su choque.
+- **Sprites:** paleta LED y pinceles de neón (como `neon_line`: centro, color y halo) y de LEDs (como `led_dot`, en la
+  rejilla de `led_grid(4, 1)`), también en el relleno.
+- **Escenas:** Motorbike en "¿Qué quieres que haga?"; los ajustes del juego escriben `juego.dash` con
+  `game_screen(title)` (pantalla de scroll y paleta LED) y adaptan `main.dash`. F5 juega en RTG una escena con un mapa
+  de 600 columnas: la moto (Motorbike sin jugador) va sola y la cámara la sigue con el scroll de hardware.
+- Sin hacer: los tiles en rombo para el isométrico.
 
 ### 2026-12-01 (paso I2, rama `vehiculos`)
 - **Scroll de hardware en el árbol:** `open_scroll_screen(w, h, depth)` abre una pantalla de `scroll_screen_open`
