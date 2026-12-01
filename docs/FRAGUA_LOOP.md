@@ -149,7 +149,7 @@ herramientas para hacer la música y los efectos (Sonidos en Forja, I7).
 
 Pasos (01/12: el usuario pide hacerlo ya, con su curso y, esta vez, vídeo para las redes sociales). Cada paso se
 comprueba en el emulador (A1200 AGA, el mínimo de Fragua; los dos caminos de Dash) y deja algo usable:
-- I+1. **Dash** (hecho el 2026-12-01, rama `recreativa` de Dash: ver la bitácora): dual playfield con scroll de cada campo por su lado y parallax por franjas con el copper (BPLCON1
+- I+1. **Dash** (hecho el 2026-12-01, en main de Dash con el PR #236: ver la bitácora): dual playfield con scroll de cada campo por su lado y parallax por franjas con el copper (BPLCON1
   por línea); sprites de hardware multiplexados (reusar los 8 por franjas de pantalla, a 16 y a 64 píxeles en AGA);
   líneas y rellenos con el blitter para rayos largos; cambiar colores por línea y destellos con el copper; temblor de
   pantalla; sonido en los 4 canales a la vez con prioridades (que un disparo no corte una explosión).
@@ -337,6 +337,12 @@ Lo de antes. Hechos ya en Dash: el 1 (`bob_paste` programa el blitter), el 2 (`b
   primero de I+2 en Dash).
 
 ### 2026-12-01 (paso I+1, en Dash, rama `recreativa`)
+- **Fusionado** en main de Dash: PR #236 (b44e7c6). El juego se llama **Plasma Requiem**.
+  - Pruebas sin emulador: 855 de 855.
+  - `make -C dashc test`: todo bien.
+  - `compile_all.sh`: 40 de 40.
+  - En el emulador (A1200, A500 y A1200 con 3.2): recreativa 14 de 14, scroll 37 de 37, y de la m a la z 903 de 905. Los 2 fallos son de `test_math_fpu`, que ya fallaba.
+  - `test_motor3d` agota el tiempo también en main y en la batería entera arrastra a las pruebas que van detrás.
 - **Lo de Dash para el matamarcianos**, en los dos caminos (`./dash` y `./dash --gcc`), sobre la pantalla de scroll
   de I1 (`scroll_screen_open`, `scroll_camera`, `scroll_bar`...). Una lista del copper de Dash (dos: una corre mientras
   se escribe la otra en `screen_flip`) a la que salta la de graphics en la línea de encima de la pantalla; lleva
