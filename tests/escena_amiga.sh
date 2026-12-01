@@ -18,7 +18,7 @@ mkdir -p "$tmp/sys/Prueba"
 rm -rf "$aqui/tools/build"
 cp "$aqui/api/fragua.json" "$tmp/sys/Prueba/fragua.json"
 lista=""
-for d in examples/plataformas plantilla/plataformas; do
+for d in examples/plataformas plantilla/plataformas examples/moto; do
     n=$(echo "$d" | tr / _)
     mkdir -p "$tmp/sys/Prueba/$n"
     cp "$aqui/$d"/*.escena "$tmp/sys/Prueba/$n/"
@@ -27,7 +27,7 @@ done
 printf '{"fragua": 1, "name": "X", "root": {"type": "Sprit2D", "name": "S"}}' > "$tmp/sys/Prueba/mala.escena"
 cat > "$tmp/prueba.dash" <<DASH
 Main
-    for d in ["examples_plataformas", "plantilla_plataformas"]
+    for d in ["examples_plataformas", "plantilla_plataformas", "examples_moto"]
         var fs: [String] = []
         n = dir_read("DH0:Prueba/" + d)
         i = 0
@@ -53,7 +53,7 @@ echo "$sal" | tail -15
 fallos=0
 echo "$sal" | grep -q "FALLO" && fallos=$((fallos + 1))
 echo "$sal" | grep -q "mala: 10 escena: DH0:Prueba/mala.escena, nodo S: el tipo 'Sprit2D' no existe" || { echo "FALLO: la escena mala"; fallos=$((fallos + 1)); }
-for d in examples/plataformas plantilla/plataformas; do
+for d in examples/plataformas plantilla/plataformas examples/moto; do
     n=$(echo "$d" | tr / _)
     for e in "$aqui/$d"/*.escena; do
         b=$(basename "$e" .escena)

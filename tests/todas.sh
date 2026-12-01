@@ -3,8 +3,8 @@
 # (A1200 y, con A500=1, también A500):
 #   - Rect, el árbol de nodos y los vehículos con LEDs (rect.dash, nodos.dash, vehiculos.dash): acaban con "TODO BIEN";
 #   - las escenas: tools/escena.py genera lo mismo que hay en el repo, y sus errores se entienden;
-#   - los ejemplos en modo demo (juegan solos): el Pong de la capa 1, el Pong con nodos, plataformas, isométrico y la
-#     base de motos (scroll de hardware).
+#   - los ejemplos en modo demo (juegan solos): el Pong de la capa 1, el Pong con nodos, plataformas, isométrico, la
+#     base de motos (scroll de hardware) y Voltio, el juego de motos.
 #
 #   tests/todas.sh DASH_DIR            # A1200
 #   A500=1 tests/todas.sh DASH_DIR     # A1200 y A500
@@ -38,7 +38,7 @@ for maq in $maquinas; do
         [ $maq = a500 ] && export A500=1
         for e in "pong pong.dash pong: 500 frames" "pong_nodos pong_nodos.dash pong_nodos: 500 frames" \
                  "plataformas plataformas.dash plataformas: 60[01] frames" "iso iso.dash iso: " \
-                 "moto_base moto_base.dash moto_base: 600 frames"; do
+                 "moto_base moto_base.dash moto_base: 600 frames" "moto voltio.dash voltio: 1500 frames"; do
             set -- $e
             dir=$1; prog=$2; shift 2; esperado="$*"
             sal=$(TIEMPO=300 sh "$aqui/tests/juego.sh" "$dash" "$aqui/examples/$dir" "$prog" 2>&1)

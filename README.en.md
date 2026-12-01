@@ -151,10 +151,16 @@ the camera do no work. With `./dash` (the direct compiler) the logic runs 2 to 2
   ![Isometric](examples/iso/iso.png)
 
 - `examples/moto_base/`: the base of a side-view motorbike game: a road with hardware scroll, ramps, cars and buses
-  that come up as you ride, a rival, wheelies and jumps, in LEDs and neon. A sample of the pieces; the game will be
-  made with Forja.
+  that come up as you ride, a rival, wheelies and jumps, in LEDs and neon. A sample of the pieces.
 
   ![Motorbike](examples/moto_base/moto_base.png)
+
+- `examples/moto/`: **Voltio**, the motorbike game made with Forja: three stages against a rival, ramps, cars and
+  buses to jump, wheelies, lives, points, a title and the end of the game, all lights on black (LEDs and neon) with
+  the score bar split by the copper (`scroll_bar`). Scenes (`*.escena`), maps (`*.fmap`), sprites and sounds, and a
+  `voltio.dash` with the scripts.
+
+  ![Voltio](examples/moto/voltio.png)
 
 - `tools/recursos.py` makes the examples' images, maps and sounds.
 - `tests/todas.sh DASH_DIR`: in FS-UAE, through both ways of Dash, `Rect`, the node tree, the vehicles, the scenes and the

@@ -641,8 +641,10 @@ func accion(g: Gen, a: Json, donde: String) -> [String]
     t = json_get_str(a, "target")
     if t == "other"
         obj = "other"
-    elif t != ""
-        obj = "n.get_node(" + dash_texto(t) + ")"
+    elif t != "" and (hacer == "play" or hacer == "start" or hacer == "show" or hacer == "hide" or hacer == "destroy")
+        # (in a variable: dash --gcc does not take a method called on what a call gives back)
+        r.push("target = n.get_node(" + dash_texto(t) + ")")
+        obj = "target"
     end
     if hacer == "add"
         r.push("game_add(" + dash_texto(json_get_str(a, "var")) + ", #{_int(json_get(a, "value"), 1)})")

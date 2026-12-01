@@ -1,0 +1,31 @@
+{
+  "fragua": 1,
+  "name": "Hud",
+  "root": {
+    "type": "Node",
+    "name": "Hud",
+    "script": "Hud",
+    "children": [
+      {
+        "type": "Label",
+        "name": "Score",
+        "props": {
+          "x": 4,
+          "y": 235,
+          "bind": "score",
+          "led": 3
+        }
+      },
+      {
+        "type": "Label",
+        "name": "Lives",
+        "props": {
+          "x": 304,
+          "y": 235,
+          "bind": "lives",
+          "led": 1
+        }
+      }
+    ]
+  }
+}

@@ -537,6 +537,17 @@
      "name_es": "delante",
      "name_en": "prefix",
      "set": "n.label.prefix"
+    },
+    "led": {
+     "type": "Int",
+     "default": -1,
+     "es": "Letras de LEDs (led_text) de este color LED en vez de las de la fuente; -1 la fuente",
+     "en": "LED letters (led_text) of this LED colour instead of the font's; -1 the font",
+     "name_es": "letras de LEDs",
+     "name_en": "LED letters",
+     "min": -1,
+     "max": 9,
+     "set": "n.label.led"
     }
    },
    "signals": []
@@ -2232,6 +2243,13 @@
    "es": "Un sonido de motor hecho aquí (una vuelta del motor) para tocar en bucle y cambiar su tono con sound_period; Motorbike lo usa con su propiedad engine.",
    "en": "An engine sound made here (one turn of a motor) to loop and change its tone with sound_period; Motorbike uses it with its engine property.",
    "example": "sound_loop(engine_sound(), 0)"
+  },
+  {
+   "group": "physics",
+   "sig": "motorbike_of(n: Node) -> Motorbike",
+   "es": "El comportamiento Motorbike de un nodo, para leer cómo va (speed, top_speed, gear, pitch, on_ground, crashed) o llamar a respawn(n, x); nil si no tiene. También vuelve a la carretera con la señal \"respawn\" (data: la x).",
+   "en": "A node's Motorbike behaviour, to read how it goes (speed, top_speed, gear, pitch, on_ground, crashed) or to call respawn(n, x); nil if it has none. The signal \"respawn\" (data: the x) also puts it back on the road.",
+   "example": "b = motorbike_of(get_node(\"Player\"))"
   },
   {
    "group": "lights",

@@ -110,6 +110,11 @@ Sacada de `api/fragua.json` con `tools/gen_referencia.py`: no se edita a mano. E
 - `engine_sound() -> Int`: Un sonido de motor hecho aquí (una vuelta del motor) para tocar en bucle y cambiar su tono con sound_period; Motorbike lo usa con su propiedad engine.
   `sound_loop(engine_sound(), 0)`
 
+### Física
+
+- `motorbike_of(n: Node) -> Motorbike`: El comportamiento Motorbike de un nodo, para leer cómo va (speed, top_speed, gear, pitch, on_ground, crashed) o llamar a respawn(n, x); nil si no tiene. También vuelve a la carretera con la señal "respawn" (data: la x).
+  `b = motorbike_of(get_node("Player"))`
+
 ### Luces: LEDs y neón
 
 - `led_palette(colors: [Int]), led_pen(c, tone) -> Int`: La paleta de luces: el color 0 negro y cada color LED (0xRRGGBB) con tres lápices: halo tenue (LED_HALO), encendido (LED_LIT) y centro casi blanco (LED_CORE). 4 planos: 5 colores; 5 planos: 10.
@@ -280,6 +285,7 @@ Se crea con: `new_label(name, x, y, text, pen, bg)`
 | `bg` | Color | `0` | -1 … 255 | Color de la caja (-1: encima en cada fotograma) |
 | `bind` | String | — |  | Variable del juego que enseña |
 | `prefix` | String | — |  | Texto delante del valor |
+| `led` | Int | `-1` | -1 … 9 | Letras de LEDs (led_text) de este color LED en vez de las de la fuente; -1 la fuente |
 
 ### Timer
 

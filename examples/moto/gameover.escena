@@ -1,0 +1,49 @@
+{
+  "fragua": 1,
+  "name": "GameOver",
+  "root": {
+    "type": "Node",
+    "name": "GameOver",
+    "script": "EndScreen",
+    "children": [
+      {
+        "type": "TileMap",
+        "name": "Letters",
+        "props": {
+          "file": "gameover.fmap"
+        }
+      },
+      {
+        "type": "Label",
+        "name": "Score",
+        "props": {
+          "x": 74,
+          "y": 235,
+          "bind": "score",
+          "prefix": "SCORE ",
+          "led": 3
+        }
+      },
+      {
+        "type": "Timer",
+        "name": "Wait",
+        "props": {
+          "wait": 400,
+          "one_shot": true,
+          "autostart": true
+        },
+        "events": [
+          {
+            "signal": "timeout",
+            "actions": [
+              {
+                "do": "change_scene",
+                "scene": "title.escena"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

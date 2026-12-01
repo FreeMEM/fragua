@@ -135,6 +135,7 @@ struct LabelData
                                   # top in each frame (costs a text each frame)
     bind: String = ""             # a game variable: the text is prefix + its value, kept up to date
     prefix: String = ""
+    led: Int = -1                 # >= 0: LED letters of this LED colour (led_text) instead of the font's
     shown: String = ""            # what is painted now on the background
     shown_w: Int = 0
     dirty: Bool = true

@@ -152,10 +152,16 @@ que con `./dash --gcc`: los juegos, mejor con `--gcc` por ahora. Detalle y lo qu
   ![Isométrico](examples/iso/iso.png)
 
 - `examples/moto_base/`: la base de un juego de motos de lado: carretera con scroll de hardware, rampas, coches y
-  autobuses que salen al avanzar, un rival, caballitos y saltos, con LEDs y neón. Es una muestra de las piezas; el
-  juego se hará con Forja.
+  autobuses que salen al avanzar, un rival, caballitos y saltos, con LEDs y neón. Es una muestra de las piezas.
 
   ![Moto](examples/moto_base/moto_base.png)
+
+- `examples/moto/`: **Voltio**, el juego de motos hecho con Forja: tres etapas contra un rival, rampas, coches y
+  autobuses que saltar, caballitos, vidas, puntos, título y fin de partida, todo luces sobre negro (LEDs y neón) con
+  el marcador partido por el copper (`scroll_bar`). Escenas (`*.escena`), mapas (`*.fmap`), sprites y sonidos, y un
+  `voltio.dash` con los scripts.
+
+  ![Voltio](examples/moto/voltio.png)
 
 - `tools/recursos.py` hace las imágenes, mapas y sonidos de los ejemplos.
 - `tests/todas.sh DASH_DIR`: en FS-UAE, por los dos caminos de Dash, `Rect`, el árbol de nodos, los vehículos, las escenas y los

@@ -4,6 +4,7 @@ FRJA), mapas .fmap (como los del editor de mapas de Forja) y sonidos 8SVX, hecho
 
     python3 tools/recursos.py plataformas examples/plataformas    # el tileset, los sprites, el nivel y los sonidos
     python3 tools/recursos.py iso examples/iso                    # el tileset en rombo y el mapa isométrico
+    python3 tools/recursos.py moto examples/moto                  # Voltio: tileset de LEDs y neón, motos, niveles, sonidos
 
 Solo usa la biblioteca estándar.
 """
@@ -448,6 +449,466 @@ def iso(dir_):
          [("suelo", 0, suelo), ("choques", 1, choques)], objetos)
 
 
+# --- moto (Voltio): luces sobre negro ---
+# Lo que harían las herramientas de Forja: el tileset de LEDs de Mapas (mp_tileset_led: diez tiles por color LED, uno
+# por tipo de choque, como led_tile), los coches, autobuses, farolas y el rótulo con el pincel de neón de Sprites
+# (como neon_line: centro casi blanco, el color y un halo), las motos (un fotograma cada 10 grados) y los niveles.
+
+LED = [0x40FF40, 0x00C8FF, 0xFF3030, 0xFFD000, 0xFF40E0]
+VERDE, CIAN, ROJO, AMARILLO, ROSA = range(5)
+SOLIDO, PLATAFORMA, ESCALERA, DANO, SUBE, BAJA, SUBE1, SUBE2, BAJA1, BAJA2 = range(1, 11)
+
+
+def paleta_led():
+    """la de led_palette: negro y tres tonos por color (halo, encendido y centro casi blanco)"""
+    p = [(0, 0, 0)]
+    for c in LED:
+        r, g, b = (c >> 16) & 255, (c >> 8) & 255, c & 255
+        p += [(r * 3 // 10, g * 3 // 10, b * 3 // 10), (r, g, b),
+              (r + (255 - r) * 3 // 4, g + (255 - g) * 3 // 4, b + (255 - b) * 3 // 4)]
+    return p
+
+
+def altura_choque(k, lx, ts=16):
+    """la cuenta de fragua_tile_h"""
+    return {SOLIDO: ts, PLATAFORMA: ts, SUBE: lx + 1, BAJA: ts - lx, SUBE1: (lx + 1) // 2, SUBE2: ts // 2 + (lx + 1) // 2,
+            BAJA1: ts - lx // 2, BAJA2: (ts - lx) // 2}.get(k, 0)
+
+
+def tile_led(k, c, ts=16):
+    """un tile de LEDs con la forma del tipo de choque k: un LED cada 4 píxeles con su halo en cruz"""
+    px = lienzo(ts, ts)
+    for y in range(2, ts, 4):
+        for x in range(2, ts, 4):
+            if k == PLATAFORMA:
+                encendido = y < ts // 2
+            elif k == ESCALERA:
+                encendido = x == 2 or x >= ts - 4 or y % 8 == 2
+            elif k == DANO:
+                encendido = (x // 4 + y // 4) % 2 == 0
+            else:
+                encendido = ts - y <= altura_choque(k, x, ts)
+            if encendido:
+                px[y][x] = 2 + 3 * c
+                for hx, hy in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                    if 0 <= hx < ts and 0 <= hy < ts and px[hy][hx] == 0:
+                        px[hy][hx] = 1 + 3 * c
+    return px
+
+
+def tono(px, x, y, t, c):
+    """el tono t (1 halo, 2 color, 3 centro) del color LED c, sin apagar uno más encendido (el pincel de neón)"""
+    if 0 <= y < len(px) and 0 <= x < len(px[0]):
+        v = px[y][x]
+        ahora = 0 if v == 0 else (v - 1) % 3 + 1
+        if ahora < t:
+            px[y][x] = 3 * c + t
+
+
+def neon_punto(px, x, y, c):
+    for dy in range(-2, 3):
+        for dx in range(-2, 3):
+            d = abs(dx) + abs(dy)
+            if d <= 2:
+                tono(px, x + dx, y + dy, 3 - d, c)
+
+
+def neon_linea(px, a, b, c):
+    (x0, y0), (x1, y1) = a, b
+    n = int(max(abs(x1 - x0), abs(y1 - y0), 1))
+    for i in range(n + 1):
+        neon_punto(px, round(x0 + (x1 - x0) * i / n), round(y0 + (y1 - y0) * i / n), c)
+
+
+def neon_trazo(px, puntos, c, cerrado=False):
+    pts = list(puntos) + ([puntos[0]] if cerrado else [])
+    for a, b in zip(pts, pts[1:]):
+        neon_linea(px, a, b, c)
+
+
+def neon_circulo(px, cx, cy, r, c, girar=None):
+    pts = [(cx + r * math.cos(k * math.pi / 8), cy + r * math.sin(k * math.pi / 8)) for k in range(17)]
+    if girar:
+        pts = [girar(p) for p in pts]
+    neon_trazo(px, pts, c)
+
+
+def trocear(img, ts=16):
+    """una imagen en tiles de ts, fila a fila"""
+    return [[fila[x:x + ts] for fila in img[y:y + ts]] for y in range(0, len(img), ts) for x in range(0, len(img[0]), ts)]
+
+
+def coche():
+    """un coche de 48 x 16, amarillo: carrocería, ventanillas y ruedas"""
+    a = lienzo(48, 16)
+    neon_trazo(a, [(3, 12), (3, 8), (9, 7), (15, 3), (30, 3), (36, 7), (44, 8), (44, 12)], AMARILLO)
+    neon_trazo(a, [(16, 7), (29, 7)], AMARILLO)
+    neon_trazo(a, [(22, 3), (22, 7)], AMARILLO)
+    neon_trazo(a, [(16, 12), (31, 12)], AMARILLO)
+    neon_circulo(a, 11, 12, 2, AMARILLO)
+    neon_circulo(a, 36, 12, 2, AMARILLO)
+    return a
+
+
+def autobus():
+    """un autobús de 64 x 32, rosa: caja, parabrisas, ventanillas, puerta y ruedas"""
+    a = lienzo(64, 32)
+    neon_trazo(a, [(3, 4), (53, 4), (60, 11), (60, 25), (3, 25)], ROSA, True)
+    for x in (7, 18, 29):
+        neon_trazo(a, [(x, 9), (x + 7, 9), (x + 7, 15), (x, 15)], ROSA, True)
+    neon_trazo(a, [(42, 9), (42, 24)], ROSA)
+    neon_trazo(a, [(50, 9), (55, 13)], ROSA)
+    neon_circulo(a, 14, 26, 3, ROSA)
+    neon_circulo(a, 49, 26, 3, ROSA)
+    return a
+
+
+def farola():
+    """una farola de 16 x 48: un poste tenue y la luz arriba"""
+    a = lienzo(16, 48)
+    for y in range(6, 48):
+        a[y][6] = 1 + 3 * CIAN
+    for x in range(6, 12):
+        a[5][x] = 1 + 3 * CIAN
+    neon_punto(a, 12, 7, AMARILLO)
+    return a
+
+
+def rotulo():
+    """el rótulo de VOLTIO para el título: 288 x 48, letras de neón de cinco colores"""
+    a = lienzo(288, 48)
+    letras = [
+        (CIAN, [[(2, 4), (19, 43), (36, 4)]]),
+        (ROSA, [[(10, 4), (30, 4), (37, 11), (37, 36), (30, 43), (10, 43), (3, 36), (3, 11)]]),
+        (AMARILLO, [[(4, 4), (4, 43), (34, 43)]]),
+        (VERDE, [[(2, 4), (38, 4)], [(20, 4), (20, 43)]]),
+        (ROJO, [[(10, 4), (26, 4)], [(18, 4), (18, 43)], [(10, 43), (26, 43)]]),
+        (CIAN, [[(10, 4), (30, 4), (37, 11), (37, 36), (30, 43), (10, 43), (3, 36), (3, 11)]]),
+    ]
+    x = 4
+    for i, (c, trazos) in enumerate(letras):
+        ancho = 28 if i == 4 else 40
+        for t in trazos:
+            cerrado = len(t) > 3
+            neon_trazo(a, [(x + px, py) for px, py in t], c, cerrado)
+        x += ancho + 8
+    return a
+
+
+NEON_LETRAS = {
+    "G": [[(22, 4), (2, 4), (2, 44), (22, 44), (22, 26), (12, 26)]],
+    "A": [[(2, 44), (2, 4), (22, 4), (22, 44)], [(2, 24), (22, 24)]],
+    "M": [[(2, 44), (2, 4), (12, 22), (22, 4), (22, 44)]],
+    "E": [[(22, 4), (2, 4), (2, 44), (22, 44)], [(2, 24), (16, 24)]],
+    "O": [[(7, 4), (17, 4), (22, 9), (22, 39), (17, 44), (7, 44), (2, 39), (2, 9), (7, 4)]],
+    "V": [[(2, 4), (12, 44), (22, 4)]],
+    "R": [[(2, 44), (2, 4), (22, 4), (22, 24), (2, 24)], [(10, 24), (22, 44)]],
+    "Y": [[(2, 4), (12, 22), (22, 4)], [(12, 22), (12, 44)]],
+    "U": [[(2, 4), (2, 44), (22, 44), (22, 4)]],
+    "W": [[(2, 4), (2, 44), (12, 28), (22, 44), (22, 4)]],
+    "I": [[(12, 4), (12, 44)], [(6, 4), (18, 4)], [(6, 44), (18, 44)]],
+    "N": [[(2, 44), (2, 4), (22, 44), (22, 4)]],
+}
+
+
+def rotulo_texto(texto, colores):
+    """un rótulo de neón de 288 x 48 con letras de 24 x 40 (cada 30 píxeles), centrado; colores: uno por letra"""
+    a = lienzo(288, 48)
+    x = (288 - len(texto) * 30 + 6) // 2
+    for i, ch in enumerate(texto):
+        for t in NEON_LETRAS.get(ch, []):
+            neon_trazo(a, [(x + px, py - 2) for px, py in t], colores[i % len(colores)])
+        x += 30
+    return a
+
+
+EJE = (14, 31)       # el eje de atrás en el fotograma; la rueda (radio 5) toca el suelo 5 más abajo
+
+
+def moto_fotograma(grados, c):
+    """la moto y su piloto, girados grados (el morro arriba) alrededor de donde la rueda de atrás toca el suelo"""
+    px = lienzo(48, 48)
+    cx, cy = EJE[0], EJE[1] + 5
+    s, co = math.sin(math.radians(grados)), math.cos(math.radians(grados))
+
+    def g(p):
+        dx, dy = p[0] - cx, p[1] - cy
+        return (cx + co * dx + s * dy, cy + co * dy - s * dx)
+    trazos = [
+        [(14, 31), (23, 30), (31, 30), (38, 31)],     # el bastidor, de rueda a rueda, bajo el motor
+        [(9, 24), (16, 22), (27, 22), (32, 19)],      # el guardabarros, el asiento y el depósito
+        [(38, 31), (34, 16), (30, 15)],               # la horquilla y el manillar
+        [(22, 21), (26, 12), (32, 16)],               # el piloto: el cuerpo y el brazo
+        [(22, 21), (29, 24), (27, 29)],               # la pierna
+    ]
+    for t in trazos:
+        neon_trazo(px, [g(p) for p in t], c)
+    neon_circulo(px, 14, 31, 5, c, g)
+    neon_circulo(px, 38, 31, 5, c, g)
+    neon_circulo(px, 26, 8, 3, c, g)                # el casco
+    return px
+
+
+def moto_imagen(c):
+    return tira([moto_fotograma(a, c) for a in range(-20, 60, 10)])
+
+
+# los tiles del tileset (el tile n es su fotograma n - 1)
+def T_LED(k, c):
+    return c * 10 + k
+
+
+T_COCHE = 51         # 3 tiles
+T_BUS = 54           # 4 arriba y 4 debajo
+T_FAROLA = 62        # 3, de arriba abajo
+T_ROTULO = 65        # 18 x 3
+T_GAME_OVER = 119    # 18 x 3
+T_YOU_WIN = 173      # 18 x 3
+
+
+def tileset_moto():
+    tiles = [tile_led(k, c) for c in range(5) for k in range(1, 11)]
+    tiles += trocear(coche()) + trocear(autobus()) + trocear(farola()) + trocear(rotulo())
+    tiles += trocear(rotulo_texto("GAME OVER", [ROJO])) + trocear(rotulo_texto("YOU WIN", [AMARILLO, VERDE, CIAN]))
+    return tira(tiles)
+
+
+class Carretera:
+    """un nivel de lado: ALTO filas de tiles de 16, el suelo desde la fila SUELO; la capa de tiles, la de choques y
+    los objetos (jugador, rival, meta)"""
+    ALTO = 14
+    SUELO = 12
+
+    def __init__(self, ancho):
+        self.ancho = ancho
+        self.tiles = [0] * (ancho * self.ALTO)
+        self.choques = [0] * (ancho * self.ALTO)
+        self.objetos = []
+
+    def poner(self, x, y, tile, choque):
+        if 0 <= x < self.ancho and 0 <= y < self.ALTO:
+            self.tiles[y * self.ancho + x] = tile
+            self.choques[y * self.ancho + x] = choque
+
+    def columna(self, x, arriba, k=SOLIDO, c=VERDE):
+        """el suelo de la columna x desde la fila arriba: el tile de tipo k arriba y sólido debajo"""
+        self.poner(x, arriba, T_LED(k, c), k)
+        for y in range(arriba + 1, self.ALTO):
+            self.poner(x, y, T_LED(SOLIDO, c), SOLIDO)
+
+    def llano(self, x, n, arriba=SUELO):
+        for i in range(n):
+            self.columna(x + i, arriba)
+        return x + n
+
+    def farolas(self, x, n, cada=10):
+        """farolas (sin choque) en un tramo llano"""
+        for i in range(2, n - 1, cada):
+            for j in range(3):
+                self.poner(x + i, self.SUELO - 3 + j, T_FAROLA + j, 0)
+
+    def bloque(self, x, y, primero, ancho, alto):
+        for j in range(alto):
+            for i in range(ancho):
+                self.poner(x + i, y + j, primero + j * ancho + i, SOLIDO)
+
+    # los tramos: cada uno empieza en x y devuelve dónde acaba
+
+    def recta(self, x, n, farolas=True):
+        self.llano(x, n)
+        if farolas:
+            self.farolas(x, n)
+        return x + n
+
+    def colina(self, x, alto=1, cima=3):
+        """una cuesta suave arriba, la cima y otra abajo (alto filas)"""
+        f = self.SUELO
+        for _ in range(alto):
+            self.columna(x, f - 1, SUBE1)
+            self.columna(x + 1, f - 1, SUBE2)
+            x += 2
+            f -= 1
+        x = self.llano(x, cima, f)
+        for _ in range(alto):
+            self.columna(x, f, BAJA2 - 1)
+            self.columna(x + 1, f, BAJA2)
+            x += 2
+            f += 1
+        return self.llano(x, 2)
+
+    def joroba(self, x, cima=2):
+        """una joroba de rampas cortas: un brinco"""
+        self.columna(x, self.SUELO - 1, SUBE)
+        x = self.llano(x + 1, cima, self.SUELO - 1)
+        self.columna(x, self.SUELO - 1, BAJA)
+        return self.llano(x + 1, 2)
+
+    def rampa(self, x, alto=1):
+        """una rampa de alto filas (45 grados)"""
+        for i in range(alto):
+            self.columna(x + i, self.SUELO - 1 - i, SUBE)
+            for y in range(self.SUELO - i, self.SUELO):
+                self.poner(x + i, y, T_LED(SOLIDO, VERDE), SOLIDO)
+        return x + alto
+
+    def coches(self, x, n=1):
+        """carrerilla, rampa y n coches seguidos detrás"""
+        x = self.recta(x, 12)
+        x = self.rampa(x)
+        x = self.llano(x, 2)
+        for _ in range(n):
+            self.llano(x, 3)
+            self.bloque(x, self.SUELO - 1, T_COCHE, 3, 1)
+            x += 3
+        return self.llano(x, 10)
+
+    def autobuses(self, x, n=1, coche_detras=False):
+        """carrerilla, rampa de dos filas y n autobuses (y un coche) detrás"""
+        x = self.recta(x, 14)
+        x = self.rampa(x, 2)
+        x = self.llano(x, 2)
+        for _ in range(n):
+            self.llano(x, 4)
+            self.bloque(x, self.SUELO - 2, T_BUS, 4, 2)
+            x += 4
+        if coche_detras:
+            self.llano(x, 3)
+            self.bloque(x, self.SUELO - 1, T_COCHE, 3, 1)
+            x += 3
+        return self.llano(x, 12)
+
+    def hoyo(self, x, n=4):
+        """carrerilla, rampa y un hoyo de n columnas"""
+        x = self.recta(x, 12)
+        x = self.rampa(x)
+        return self.llano(x + n, 10)
+
+    def meta(self, x, largo=30):
+        """la línea de meta (cuadros de LEDs sin choque, un objeto puerta) y la carretera que sigue"""
+        self.llano(x, largo)
+        for y in range(self.SUELO - 6, self.SUELO):
+            self.poner(x, y, T_LED(DANO, AMARILLO), 0)
+            self.poner(x + 1, y, T_LED(DANO, AMARILLO), 0)
+        self.objetos.append(((x + 1) * 16, self.SUELO * 16, "door", "Meta", ""))
+        self.farolas(x + 2, largo - 2, 8)
+        return x + largo
+
+    def guardar(self, ruta):
+        fmap(ruta, self.ancho, self.ALTO, 16, "tiles.iff",
+             [("carretera", 0, self.tiles), ("choques", 1, self.choques)], self.objetos)
+
+
+def nivel(tramos, ancho):
+    """un nivel: la salida (jugador y rival), los tramos y la meta"""
+    m = Carretera(ancho)
+    m.objetos += [(3 * 16, 12 * 16, "player", "Jugador", ""), (6 * 16, 12 * 16, "rival", "Rival", "")]
+    x = m.recta(0, 14)
+    for t in tramos:
+        x = t(m, x)
+    x = m.meta(x)
+    assert x <= ancho, (x, ancho)
+    m.llano(x, ancho - x)
+    return m
+
+
+NIVELES = [
+    # 1: la calle: colinas y coches
+    [lambda m, x: m.colina(m.recta(x, 6)), lambda m, x: m.coches(x), lambda m, x: m.colina(x, 2),
+     lambda m, x: m.coches(x), lambda m, x: m.joroba(m.recta(x, 8)), lambda m, x: m.coches(x),
+     lambda m, x: m.colina(m.recta(x, 8))],
+    # 2: el puerto: autobuses y un hoyo
+    [lambda m, x: m.coches(x), lambda m, x: m.autobuses(x), lambda m, x: m.colina(m.recta(x, 6), 2),
+     lambda m, x: m.hoyo(x), lambda m, x: m.coches(x, 2), lambda m, x: m.joroba(m.recta(x, 6)),
+     lambda m, x: m.autobuses(x), lambda m, x: m.colina(x)],
+    # 3: la autopista: filas de coches y autobuses, hoyos
+    [lambda m, x: m.coches(x, 2), lambda m, x: m.hoyo(x, 5), lambda m, x: m.autobuses(x, 1, True),
+     lambda m, x: m.joroba(m.recta(x, 6), 1), lambda m, x: m.autobuses(x, 2), lambda m, x: m.colina(x, 2),
+     lambda m, x: m.hoyo(x, 6), lambda m, x: m.coches(x, 3), lambda m, x: m.autobuses(x)],
+]
+
+
+def pantalla_titulo():
+    """el título: el rótulo de neón y una carretera por la que pasa el rival"""
+    m = Carretera(30)
+    for j in range(3):
+        for i in range(18):
+            m.poner(1 + i, 2 + j, T_ROTULO + j * 18 + i, 0)
+    x = m.recta(0, 30)
+    m.objetos.append((0, 12 * 16, "rival", "Rival", ""))
+    return m
+
+
+def pantalla_rotulo(primero):
+    """el final: un rótulo de neón (los 18 x 3 tiles desde primero) sobre la carretera"""
+    m = Carretera(20)
+    for j in range(3):
+        for i in range(18):
+            m.poner(1 + i, 4 + j, primero + j * 18 + i, 0)
+    m.recta(0, 20, False)
+    return m
+
+
+def sonido_motor_choque():
+    """el choque: ruido que se apaga, más grave al final"""
+    import random
+    r = random.Random(11)
+    m = []
+    v = 0
+    for i in range(6000):
+        if i % (1 + i // 1500) == 0:
+            v = r.randint(-110, 110)
+        m.append(int(v * (1 - i / 6000) ** 2))
+    return m
+
+
+def sonido_aterrizar():
+    """un golpe corto y grave"""
+    m = []
+    fase = 0.0
+    for i in range(1600):
+        f = 140 - i * 0.05
+        fase += f / 8000
+        m.append(int(90 * (1 - i / 1600) * (1 if fase % 1 < 0.5 else -1)))
+    return m
+
+
+def sonido_meta():
+    """la meta: un arpegio que sube"""
+    m = []
+    fase = 0.0
+    for nota in (523, 659, 784, 1047, 1319):
+        for i in range(1100):
+            fase += nota / 8000
+            m.append(int(70 * (1 - i / 1400) * (1 if fase % 1 < 0.5 else -1)))
+    return m
+
+
+def sonido_salida():
+    """el pitido de salida"""
+    m = []
+    for i in range(2400):
+        f = 880 if i < 1200 else 1760
+        m.append(int(80 * (1 if (i * f // 4000) % 2 else -1) * (1 - (i % 1200) / 1600)))
+    return m
+
+
+def moto(dir_):
+    os.makedirs(dir_, exist_ok=True)
+    pal = paleta_led()
+    ilbm(os.path.join(dir_, "tiles.iff"), tileset_moto(), pal, 4, 16, 0)
+    ilbm(os.path.join(dir_, "player.iff"), moto_imagen(CIAN), pal, 4, 48, 0)
+    ilbm(os.path.join(dir_, "rival.iff"), moto_imagen(ROJO), pal, 4, 48, 0)
+    for i, (tramos, ancho) in enumerate(zip(NIVELES, (230, 300, 380))):
+        nivel(tramos, ancho).guardar(os.path.join(dir_, "level%d.fmap" % (i + 1)))
+    pantalla_titulo().guardar(os.path.join(dir_, "title.fmap"))
+    pantalla_rotulo(T_GAME_OVER).guardar(os.path.join(dir_, "gameover.fmap"))
+    pantalla_rotulo(T_YOU_WIN).guardar(os.path.join(dir_, "win.fmap"))
+    svx(os.path.join(dir_, "crash.8svx"), sonido_motor_choque(), 8000)
+    svx(os.path.join(dir_, "land.8svx"), sonido_aterrizar(), 8000)
+    svx(os.path.join(dir_, "finish.8svx"), sonido_meta(), 8000)
+    svx(os.path.join(dir_, "start.8svx"), sonido_salida(), 8000)
+
+
 if __name__ == "__main__":
     que, dir_ = sys.argv[1], sys.argv[2]
-    {"plataformas": plataformas, "iso": iso}[que](dir_)
+    {"plataformas": plataformas, "iso": iso, "moto": moto}[que](dir_)

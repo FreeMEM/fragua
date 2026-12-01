@@ -1,0 +1,37 @@
+{
+  "fragua": 1,
+  "name": "Level3",
+  "root": {
+    "type": "Node",
+    "name": "Level",
+    "script": "Race",
+    "children": [
+      {
+        "type": "TileMap",
+        "name": "Road",
+        "props": {
+          "file": "level3.fmap",
+          "spawn": {
+            "player": "player.escena",
+            "rival": "rival.escena"
+          }
+        }
+      },
+      {
+        "type": "Camera2D",
+        "name": "Camera",
+        "props": {
+          "target": "Player",
+          "limits": "map",
+          "offset_x": 80,
+          "smooth": 4
+        }
+      },
+      {
+        "type": "Instance",
+        "name": "Hud",
+        "scene": "hud.escena"
+      }
+    ]
+  }
+}

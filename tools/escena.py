@@ -288,10 +288,13 @@ class Generador:
         if do not in API["actions"]:
             self.error(donde, "la acción %r no existe; las que hay: %s" % (do, ", ".join(API["actions"])))
         objetivo = "n"
+        antes = []
         if a.get("target") == "other":
             objetivo = "other"
         elif a.get("target"):
-            objetivo = "n.get_node(%s)" % dash_texto(a["target"])
+            # (in a variable: dash --gcc does not take a method called on what a call gives back)
+            antes = ["target = n.get_node(%s)" % dash_texto(a["target"])]
+            objetivo = "target"
         if do == "add":
             return ["game_add(%s, %d)" % (dash_texto(a["var"]), a.get("value", 1))]
         if do == "set":
@@ -303,7 +306,7 @@ class Generador:
         if do == "destroy":
             if objetivo == "other":
                 return ["if other != nil", "    other.queue_free()", "end"]
-            return ["%s.queue_free()" % objetivo]
+            return antes + ["%s.queue_free()" % objetivo]
         if do == "emit":
             return ["n.emit(%s, %d)" % (dash_texto(a["signal"]), a.get("data", 0))]
         if do == "damage":
@@ -313,11 +316,11 @@ class Generador:
             self.importar(a["scene"])
             return ["spawn(n, %s(), %d, %d)" % (nombre_funcion(otra.nombre), a.get("x", 0), a.get("y", 0))]
         if do == "play":
-            return ["%s.play(%s)" % (objetivo, dash_texto(a["anim"]))]
+            return antes + ["%s.play(%s)" % (objetivo, dash_texto(a["anim"]))]
         if do == "start":
-            return ["%s.start()" % objetivo]
+            return antes + ["%s.start()" % objetivo]
         if do in ("show", "hide"):
-            return ["%s.visible = %s" % (objetivo, "true" if do == "show" else "false")]
+            return antes + ["%s.visible = %s" % (objetivo, "true" if do == "show" else "false")]
         if do == "change_scene":
             otra = Generador(os.path.join(self.dir, a["scene"]))
             self.importar(a["scene"])

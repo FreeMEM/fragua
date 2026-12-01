@@ -1,0 +1,47 @@
+# Pictures of the game for the course and its video (not needed to play): with ENV:VOLTIO_SHOTS = "every from to"
+# (in frames), a PNG every so many frames from one frame to another, in the directory of ENV:VOLTIO_DIR (the
+# game's by default), with screen_save_png. Meanwhile the game takes one physics step each frame however long the
+# picture takes, so the pictures make a smooth video at 50 a second. ENV:VOLTIO_FRAMES: how many frames the demo
+# plays (1500 if not).
+
+var shot_every: Int = 0
+var shot_from: Int = 0
+var shot_to: Int = 0
+var shot_n: Int = 0
+var shot_dir: String = ""
+
+func shots_start()
+    f = env_get("VOLTIO_FRAMES")
+    if f != "" and fragua_tree.stop_after > 0
+        fragua_tree.stop_after = Int(f)
+    end
+    v = env_get("VOLTIO_SHOTS")
+    if v == ""
+        return
+    end
+    p = str_split(v, " ")
+    if p.length < 3
+        return
+    end
+    shot_every = Int(p[0])
+    shot_from = Int(p[1])
+    shot_to = Int(p[2])
+    shot_dir = env_get("VOLTIO_DIR")
+    fragua_tree.max_steps = 1
+    if fragua_tree.stop_after == 0 or fragua_tree.stop_after <= shot_to
+        fragua_tree.stop_after = shot_to + 1    # (it ends after the last picture)
+    end
+end
+
+# Called by the scenes' scripts each frame
+func capture()
+    t = fragua_tree.frames
+    if shot_every > 0 and t >= shot_from and t <= shot_to and (t - shot_from) % shot_every == 0
+        n = "#{shot_n}"
+        while n.length < 5
+            n = "0" + n
+        end
+        screen_save_png(shot_dir + "v" + n + ".png")
+        shot_n = shot_n + 1
+    end
+end
