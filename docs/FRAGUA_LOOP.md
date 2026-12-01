@@ -118,6 +118,13 @@ Orden (cada paso se comprueba en el emulador y deja algo usable):
   y [`moto.en.md`](tutorial/moto.en.md), un capítulo por paso, con capturas de Forja, todo el código y las imágenes,
   desde proyecto nuevo hasta el juego terminado.
 
+- I7. **Lo que le faltó a Forja para hacer la moto entera sin salir de ella** (pedido del usuario, 01/12): una
+  extensión "Sonidos" (editor de efectos y de muestras 8SVX: generar con forma de onda, envolvente, tono que sube o
+  baja y ruido, como el motor, el choque y el salto de Voltio; recortar, volumen, probar en Paula y guardar), y en
+  Sprites girar y voltear un fotograma (girar N grados con vista previa, generar varios fotogramas girados de una
+  vez, voltear en horizontal y vertical) para no dibujar a mano los 8 de la moto. Luego el curso de Voltio deja de
+  decir "no se puede en Forja".
+
 ### I+. Después de la moto: un matamarcianos de lado de recreativa (pedido del usuario, 30/11)
 La moto, sin complicarse mucho (lo dijo el usuario). Al acabarla, un matamarcianos de scroll lateral, al estilo de
 R-Type pero ORIGINAL (nombre, naves, enemigos, niveles y música propios), muy espectacular y con aire de recreativa
