@@ -135,7 +135,7 @@ destellos con el copper, y sonido con varios canales a la vez. Se hace con Forja
 
 Pasos (01/12: el usuario pide hacerlo ya, con su curso y, esta vez, vídeo para las redes sociales). Cada paso se
 comprueba en el emulador (A1200 AGA, el mínimo de Fragua; los dos caminos de Dash) y deja algo usable:
-- I+1. **Dash**: dual playfield con scroll de cada campo por su lado y parallax por franjas con el copper (BPLCON1
+- I+1. **Dash** (hecho el 2026-12-01, rama `recreativa` de Dash: ver la bitácora): dual playfield con scroll de cada campo por su lado y parallax por franjas con el copper (BPLCON1
   por línea); sprites de hardware multiplexados (reusar los 8 por franjas de pantalla, a 16 y a 64 píxeles en AGA);
   líneas y rellenos con el blitter para rayos largos; cambiar colores por línea y destellos con el copper; temblor de
   pantalla; sonido en los 4 canales a la vez con prioridades (que un disparo no corte una explosión).
@@ -274,6 +274,39 @@ Lo de antes. Hechos ya en Dash: el 1 (`bob_paste` programa el blitter), el 2 (`b
    del bitmap; sin mirar a fondo): las capturas de un juego con scroll, del emulador.
 
 ## Bitácora
+
+### 2026-12-01 (paso I+1, en Dash, rama `recreativa`)
+- **Lo de Dash para el matamarcianos**, en los dos caminos (`./dash` y `./dash --gcc`), sobre la pantalla de scroll
+  de I1 (`scroll_screen_open`, `scroll_camera`, `scroll_bar`...). Una lista del copper de Dash (dos: una corre mientras
+  se escribe la otra en `screen_flip`) a la que salta la de graphics en la línea de encima de la pantalla; lleva
+  también el marcador de `scroll_bar`.
+  - Dos campos de juego: `scroll_back(bitmap)` (dual playfield; delante 3 planos como mucho, colores 0-7; detrás 3 o
+    2, colores 8-15), `scroll_back_set(x, y)` y `scroll_strip(linea, x)` (parallax: hasta 16 franjas).
+  - Copper: `scroll_raster(linea, color, 0xRRGGBB)` (hasta 64, exacto en AGA), `scroll_raster_clear()`,
+    `scroll_flash(0xRRGGBB, nivel)` (0-255) y `scroll_shake(dx, dy)` (hasta 8 y 16; `scroll_camera` pinta también
+    las columnas que enseña).
+  - Sprites repartidos: `sprite_mux(ancho)` (los 7 libres; 16, o 32 y 64 en AGA), `sprite_shape(n, bob, fotograma)`
+    (colores 1-3 = 17-19; Dash copia 17-19 a las otras parejas) y `sprite_put(n, x, y)` (false si no hay sprite libre
+    a esa altura: dibujarla como BOB). En la pantalla de scroll los pone la lista del copper (puntero y posición en
+    la línea de antes); en otra, cadenas con `ChangeExtSprite` (más lento).
+  - Blitter programado por Dash: `blit_line`, `blit_rect` y `blit_beam(x1, y1, x2, y2, grueso, color)` (recto, un
+    rectángulo; inclinado, relleno de áreas a trozos); color 0 borra.
+  - `sound_fx(sonido, prioridad)`: canal libre o el de menos prioridad (un disparo no corta una explosión); sobre
+    `music_play` toma un canal de la música mientras suena.
+- **Ejemplo** `examples/recreativa.dash` de Dash: cueva de neón con scroll, cielo en tres franjas con degradado,
+  36 balas de sprites, láser recto y diagonal con destello, temblor y sonido al explotar, marcador fijo.
+- **Pruebas**: `tests/test_recreativa.dash` (mira las listas del copper por dentro), `test_recreativa_directo.dash`
+  y `test_doc_recreativa.dash`; pasan en A1200 (3.1 y 3.2) y A500 por los dos caminos.
+- **Medidas** (FS-UAE, A1200 sin Fast, `--gcc`; el directo igual): la lista del copper cuesta unos 1,4 ms por imagen
+  más 0,07 ms por parte de sprite y 0,07 por cambio de color (36 balas y 28 colores: unos 6 ms). El ejemplo: el
+  bucle en Dash 10-13 ms por imagen (las 36 `sprite_put` con sus listas, unos 6; los dos láseres y su borrado, 2,7) y
+  pierde una imagen de cada cuatro (unas 40 por segundo). Un acceso a memoria de chip cuesta ahí ~1,5 µs: lo que más
+  pesa es tocar memoria, no calcular.
+- Falta / ideas: sprites de 15 colores (parejas acopladas) en el multiplexado; el campo de detrás de 4 planos en AGA
+  (los colores del de detrás desde el 16, con los de los sprites movidos); franjas también para el campo de
+  delante; captura de pantalla (`screen_save_png`, `tools/amiga/shot.c`) no reconstruye dos campos ni sprites (las
+  capturas, de Amiberry). En Amiberry se vio una imagen suelta sin marcador tras redibujarlo (en FS-UAE, vigilando
+  las listas imagen a imagen, no sale); sin explicar.
 
 ### 2026-12-01 (paso I6, rama `curso`)
 - **El curso de Voltio**, en castellano (`docs/tutorial/moto.md`) y en inglés (`docs/tutorial/moto.en.md`): 14
