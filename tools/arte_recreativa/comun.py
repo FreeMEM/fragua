@@ -1,4 +1,4 @@
-"""Ferrumbra: lo común del arte (paleta AGA, cuantizar, tramado, ruido periódico, IFF ILBM y FMAP)."""
+"""Plasma Requiem: lo común del arte (paleta AGA, cuantizar, tramado, ruido periódico, IFF ILBM y FMAP)."""
 import struct
 import numpy as np
 from PIL import Image

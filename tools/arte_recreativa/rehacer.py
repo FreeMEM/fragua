@@ -1,4 +1,4 @@
-"""Ferrumbra: rehace todo el arte del matamarcianos (paletas, piezas, tiles, mapas, maquetas y la hoja).
+"""Plasma Requiem: rehace todo el arte del matamarcianos (paletas, piezas, tiles, mapas, maquetas y la hoja).
 
     blender -b --factory-startup -P tools/arte_recreativa/blender_piezas.py -- build/arte_recreativa/render
     python3 tools/arte_recreativa/rehacer.py [carpeta_maquetas]
@@ -466,7 +466,7 @@ escribir_fmap(os.path.join(ARTE, 'lejano.fmap'), M_LEJ, 'tiles_lejano.iff', 16, 
 escribir_ilbm(os.path.join(ARTE, 'marcador.iff'), HUD, PAL_FASE)
 guardar_png(os.path.join(ARTE, 'marcador.png'), HUD, PAL_FASE)
 with open(os.path.join(ARTE, 'paleta.txt'), 'w') as f:
-    f.write('# Ferrumbra: paleta AGA de la fase 1 (256 colores de 24 bits). Reparto:\n')
+    f.write('# Plasma Requiem: paleta AGA de la fase 1 (256 colores de 24 bits). Reparto:\n')
     for g, (a, n, que) in REPARTO.items():
         f.write('#   %3d-%3d  %s\n' % (a, a + n - 1, que))
     f.write('# índice RRGGBB (fase) RRGGBB (con el jefe, solo cambia 192-239)\n')
@@ -528,10 +528,10 @@ class Hoja:
 
 print('hoja...')
 H = Hoja(640)
-lg = marcador.logo('FERRUMBRA', 4)
+lg = marcador.logo('PLASMA REQUIEM', 4)
 lgi = (lg[..., :3] * 255).astype(np.uint8)
 lgi[lg[..., 3] == 0] = (18, 12, 28)
-H.fila('Ferrumbra: el arte de la fase 1', [lgi], PAL_FASE)
+H.fila('Plasma Requiem: el arte de la fase 1', [lgi], PAL_FASE)
 H.fila('Alcotan, la nave: 5 inclinaciones x 3 llamas', [f for fila in I_NAVE for f in fila], PAL_FASE)
 H.fila('Lua, el modulo que se acopla', I_MOD, PAL_FASE)
 H.fila('Velo', I_VELO, PAL_FASE)

@@ -138,7 +138,7 @@ acabado, nada de sus dibujos): "los gráficos más elaborados", lo más cerca de
 biomecánicos con textura y volumen, no colores planos; naves y enemigos con sombreado metálico y luces, como
 prerrenderizados; el rayo cargado enorme, con núcleo blanco, degradado cian y halo; explosiones de muchas chispas;
 luces de colores en el escenario. AGA de 8 planos (256 colores) con paletas por franja del copper. Arte hecho: ver la
-bitácora "arte de I+" (Ferrumbra).
+bitácora "arte de I+" (Plasma Requiem).
 
 Dash con superpoderes (01/12, el usuario: "dale super poderes a dash, que para eso hacemos este juego. No olvides
 el sonido"): todo lo que el juego pida al hardware va a Dash, rápido y sencillo de usar, no a rodeos en el juego.
@@ -169,8 +169,8 @@ comprueba en el emulador (A1200 AGA, el mínimo de Fragua; los dos caminos de Da
 - I+6. **El vídeo para redes**: grabado del emulador (Forja paso a paso y el juego), con voz o rótulos en castellano
   y en inglés, en horizontal (YouTube) y en vertical corto (Shorts, Reels, TikTok). Música distinta a la de vídeos
   anteriores. Se publica solo con el visto bueno del usuario.
-- **Arte** (hecho el 2026-12-01, rama `arte-recreativa`: ver la bitácora): el juego se llama **Ferrumbra** (hierro y
-  sombra; no hay otro juego con ese nombre). Pantalla AGA de 320x256, 8 planos, 256 colores de 24 bits, repartidos así:
+- **Arte** (hecho el 2026-12-01, rama `arte-recreativa`: ver la bitácora): el juego se llama **Plasma Requiem** (lo eligió
+  el usuario el 01/12 en lugar de "Ferrumbra"; no hay otro juego con ese nombre). Pantalla AGA de 320x256, 8 planos, 256 colores de 24 bits, repartidos así:
 
   | Colores | Para qué |
   |---------|----------|
@@ -306,7 +306,7 @@ Lo de antes. Hechos ya en Dash: el 1 (`bob_paste` programa el blitter), el 2 (`b
 ## Bitácora
 
 ### 2026-12-01 (arte de I+, rama `arte-recreativa`)
-- **Ferrumbra**, el arte del matamarcianos, prerrenderizado como los juegos AGA de los 90 y pasado a píxel de Amiga
+- **Plasma Requiem**, el arte del matamarcianos, prerrenderizado como los juegos AGA de los 90 y pasado a píxel de Amiga
   con su paleta contada (reparto en la sección I+). En `examples/recreativa/arte/`: IFF ILBM de 8 planos (CMAP de
   256 con la paleta de la escena, FRJA de Forja con el ancho del fotograma y GRAB) y su PNG.
   - Nave **Alcotán** (`nave`, 56x26, 5 inclinaciones x 3 llamas), módulo **Lúa** (`modulo`, 28x28, 8 fotogramas

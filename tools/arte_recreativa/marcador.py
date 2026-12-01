@@ -1,4 +1,4 @@
-"""Ferrumbra: la letra propia del marcador (5x7, trazo de 2 píxeles y esquinas en chaflán) y la franja de arriba."""
+"""Plasma Requiem: la letra propia del marcador (5x7, trazo de 2 píxeles y esquinas en chaflán) y la franja de arriba."""
 import numpy as np
 
 # colores 1-15 del marcador (24 bits, AGA)
@@ -105,7 +105,7 @@ def franja(puntos=158720, record=500000, vidas=3, carga=0.7):
     return f
 
 
-def logo(s="FERRUMBRA", esc=3):
+def logo(s="PLASMA REQUIEM", esc=3):
     """Rótulo grande en cromo (para la hoja y el título): letra ampliada con degradado propio (RGB)."""
     g = texto(s, False, degradado=(1, 2, 3, 4, 5, 6, 7), sombra=0)
     h, w = g.shape

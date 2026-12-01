@@ -1,4 +1,4 @@
-"""Ferrumbra: los render de Blender pasados a píxel (tamaño final, máscara de 1 bit, nitidez)."""
+"""Plasma Requiem: los render de Blender pasados a píxel (tamaño final, máscara de 1 bit, nitidez)."""
 import os
 import numpy as np
 from PIL import Image

@@ -1,4 +1,4 @@
-"""Ferrumbra: efectos calculados con numpy (rayo cargado, explosiones, balas de sprite de hardware).
+"""Plasma Requiem: efectos calculados con numpy (rayo cargado, explosiones, balas de sprite de hardware).
 
 Devuelven color en coma flotante y alfa 0..1; al pasarlos a la paleta el alfa se trama (un píxel sí y otro no en
 los bordes del halo), que es como se hacía la transparencia sin mezcla en el Amiga.

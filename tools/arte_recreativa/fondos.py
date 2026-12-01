@@ -1,4 +1,4 @@
-"""Ferrumbra: escenario de la fase 1, "Entrañas de hierro" (cueva orgánica-biomecánica), y el fondo lejano.
+"""Plasma Requiem: escenario de la fase 1, "Entrañas de hierro" (cueva orgánica-biomecánica), y el fondo lejano.
 
 Todo se calcula periódico (se repite en horizontal cada 256 píxeles y la pared cada 128 en los dos ejes), a 2x, con
 un campo de alturas y luces de colores; luego se reduce a píxel. Devuelve colores en coma flotante y máscaras.

@@ -1,4 +1,4 @@
-# Ferrumbra: modelos 3D y render de las piezas (nave, módulo, enemigos, jefe).
+# Plasma Requiem: modelos 3D y render de las piezas (nave, módulo, enemigos, jefe).
 # Uso: blender -b --factory-startup -P tools/arte_recreativa/blender_piezas.py -- <carpeta_salida> [pieza...]
 # Saca PNG RGBA a varias veces el tamaño final; tools/arte_recreativa/rehacer.py los pasa a píxel de Amiga.
 import bpy, bmesh, math, sys, os, random
