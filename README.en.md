@@ -162,6 +162,9 @@ the camera do no work. With `./dash` (the direct compiler) the logic runs 2 to 2
 
   ![Voltio](examples/moto/voltio.png)
 
+  **Course:** [docs/tutorial/moto.en.md](docs/tutorial/moto.en.md) builds Voltio step by step from an empty drawer,
+  with Forja's Sprites, Maps and Scenes, all the code and the screenshots.
+
 - `tools/recursos.py` makes the examples' images, maps and sounds.
 - `tests/todas.sh DASH_DIR`: in FS-UAE, through both ways of Dash, `Rect`, the node tree, the vehicles, the scenes and the
   examples in demo mode (they play by themselves). `A500=1` also on an A500. `tests/juego.sh` runs one example

@@ -163,6 +163,9 @@ que con `./dash --gcc`: los juegos, mejor con `--gcc` por ahora. Detalle y lo qu
 
   ![Voltio](examples/moto/voltio.png)
 
+  **Curso:** [docs/tutorial/moto.md](docs/tutorial/moto.md) hace Voltio paso a paso, desde un cajón vacío, con
+  Sprites, Mapas y Escenas de Forja, todo el código y las capturas.
+
 - `tools/recursos.py` hace las imágenes, mapas y sonidos de los ejemplos.
 - `tests/todas.sh DASH_DIR`: en FS-UAE, por los dos caminos de Dash, `Rect`, el árbol de nodos, los vehículos, las escenas y los
   ejemplos en modo demo (juegan solos). `A500=1` también en un A500. `tests/juego.sh` corre un ejemplo

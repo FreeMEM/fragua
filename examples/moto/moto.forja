@@ -1,0 +1,20 @@
+{
+  "forja": 1,
+  "nombre": "moto",
+  "tipo": "juego",
+  "principal": "voltio.dash",
+  "ejecutable": "moto",
+  "cpu": "68000",
+  "fpu": false,
+  "pila": 0,
+  "memcheck": false,
+  "perfil": false,
+  "gcc": false,
+  "opciones": "",
+  "argumentos": "",
+  "argumentos_depurar": "",
+  "version": "",
+  "icono": "",
+  "puntos": [],
+  "vigilar": []
+}

@@ -114,8 +114,9 @@ Orden (cada paso se comprueba en el emulador y deja algo usable):
 - I5. **El juego, hecho con Forja** (hecho el 2026-12-01, rama `moto`: ver la bitácora): `examples/moto/` en Fragua,
   **Voltio**, montado con la extensión Escenas, los editores de sprites y mapas y el mínimo de código, con todas las
   imágenes y sonidos.
-- I6. **El curso**: `docs/tutorial/moto.md` y `moto.en.md`, un capítulo por paso, con capturas de Forja, todo el
-  código y las imágenes, desde proyecto nuevo hasta el juego terminado.
+- I6. **El curso** (hecho el 2026-12-01, rama `curso`: ver la bitácora): [`docs/tutorial/moto.md`](tutorial/moto.md)
+  y [`moto.en.md`](tutorial/moto.en.md), un capítulo por paso, con capturas de Forja, todo el código y las imágenes,
+  desde proyecto nuevo hasta el juego terminado.
 
 ### I+. Después de la moto: un matamarcianos de lado de recreativa (pedido del usuario, 30/11)
 La moto, sin complicarse mucho (lo dijo el usuario). Al acabarla, un matamarcianos de scroll lateral, al estilo de
@@ -243,6 +244,27 @@ Lo de antes. Hechos ya en Dash: el 1 (`bob_paste` programa el blitter), el 2 (`b
    del bitmap; sin mirar a fondo): las capturas de un juego con scroll, del emulador.
 
 ## Bitácora
+
+### 2026-12-01 (paso I6, rama `curso`)
+- **El curso de Voltio**, en castellano (`docs/tutorial/moto.md`) y en inglés (`docs/tutorial/moto.en.md`): 14
+  capítulos, del cajón vacío al juego terminado (proyecto y ajustes del juego, la moto en Sprites, el tileset, el
+  nivel en Mapas, la escena del nivel con Motorbike y la cámara, el rival, choques y vidas, el marcador, el sonido,
+  título y fin, las tres etapas y la carrera, probar en el Amiga y el código entero). 34 imágenes en
+  `docs/tutorial/img/moto/` (las mismas para los dos idiomas): 29 de Forja y 5 del juego. Enlazado desde los README.
+- **Hecho de verdad en Forja:** las capturas las saca un usuario de prueba de Forja (`tests/curso_moto.sh` de Forja,
+  rama `curso-moto`) que recorre Voltio con Sprites, Mapas y Escenas, hace `moto.forja`, hace el tileset en Mapas y
+  juega con F5. El tileset hecho así es el `tiles.iff` del ejemplo, píxel a píxel.
+- Lo que no se podía hacer en Forja y se arregló allí: cortar un dibujo grande en tiles ("Añadir una imagen..." en
+  Mapas), escribir eventos (la página Event. de Escenas, en JSON; la hoja de eventos sigue pendiente) y las clases de
+  objeto (Mapas guardaba "jugador" con Forja en castellano; ahora `player`, como Fragua). "Choques a la vez" ya no
+  pone choques raros a un coche.
+- Lo que el curso cuenta que no es de Forja: los sonidos (8SVX, de otro programa o de `tools/recursos.py`) y girar
+  los 8 fotogramas de la moto, que se hace a mano con la piel de cebolla (los del ejemplo, `tools/recursos.py`).
+- `examples/moto`: los seis dibujos de Sprites que forman el tileset (`car.iff`, `bus.iff`, `lamp.iff`, `logo.iff`,
+  `gameover.iff`, `youwin.iff`, de `tools/recursos.py`), el proyecto `moto.forja` y la capa de choques de los mapas
+  oculta, como la hace Mapas (Fragua no la pinta).
+- El código del curso es el del ejemplo. Los `Main` de paso (capítulos 1, 5, 7 y 10) compilan con `./dash` y
+  `./dash --gcc` con las escenas de ese momento.
 
 ### 2026-12-01 (paso I5, rama `moto`)
 - **Voltio** (`examples/moto/`): una carrera de motos de lado contra un rival rojo, en tres etapas cortas (230, 300
