@@ -296,45 +296,40 @@ def plano(m, puntos, grueso=0.05, z0=0.0, diedro=0.0):
     return ob
 
 
+def motor(cromo, blanco, x, y, z, r, color, llama, largo_base=1.0):
+    """Tobera: aro de cromo, disco blanco y llama (3 largos para que parpadee)."""
+    llm = mat("llama", color, emi=color, emi_f=1.6)
+    obs = [prim('toro', cromo, loc=(x, y, z), rot=(0, 90, 0), major_radius=r, minor_radius=r * 0.2),
+           prim('cilindro', blanco, loc=(x - 0.01, y, z), rot=(0, 90, 0), esc=(r * 0.8, r * 0.8, 0.02), vertices=24)]
+    largo = largo_base * [0.8, 1.15, 0.95][llama % 3]
+    obs.append(prim('cono', llm, loc=(x - 0.05 - largo / 2, y, z), rot=(0, -90, 0), esc=(r, r, largo),
+                    radius1=1, depth=1, vertices=16))
+    obs.append(prim('cono', blanco, loc=(x - 0.05 - largo * 0.28, y, z), rot=(0, -90, 0),
+                    esc=(r * 0.3, r * 0.3, largo * 0.35), radius1=1, depth=1, vertices=16))
+    return obs
+
+
 def nave(alabeo=0.0, llama=0):
-    """Alcotán, la nave del jugador: cuña blanca perla con banda teal, bloque de motores y cabina oscura."""
-    perla = mat("perla", (0.86, 0.9, 0.98), metal=0.7, rug=0.14, coat=0.8, bump=0.03, escala_ruido=25)
-    oscuro = mat("acero", (0.08, 0.09, 0.13), metal=1.0, rug=0.3)
+    """La nave del jugador, de horquilla: casco perla lavanda (que destaque sobre la cueva) con filos cian, dos púas delante entre las que se carga el
+    plasma (de ahí sale el rayo), orbe de plasma en el lomo y aletas en media luna arriba y abajo. Nada de avión."""
+    casco = mat("casco", (0.72, 0.74, 0.88), metal=0.75, rug=0.2, coat=1.0,
+                ruido=((0.5, 0.52, 0.68), (0.92, 0.93, 1.0)), bump=0.05, escala_ruido=14)
     cromo = mat("cromo", (0.92, 0.92, 0.97), metal=1.0, rug=0.08)
-    teal = mat("teal", (0.0, 0.55, 0.65), metal=0.3, rug=0.2, coat=1.0, emi=(0.0, 0.5, 0.6), emi_f=0.4)
-    rojo = mat("rojo", (0.85, 0.05, 0.05), metal=0.2, rug=0.2, coat=1.0)
-    cabina = mat("cabina", (0.03, 0.12, 0.3), metal=0.5, rug=0.05, coat=1.0, emi=(0.1, 0.5, 1.0), emi_f=0.6)
-    azul = mat("llama", (0.2, 0.5, 1.0), emi=(0.1, 0.45, 1.0), emi_f=3.5)
-    blanco = mat("nucleo", (1, 1, 1), emi=(0.85, 0.95, 1), emi_f=12)
-    obs = []
-    obs.append(prim('esfera', perla, loc=(0.1, 0, 0), esc=(1.75, 0.52, 0.42), segments=48, ring_count=24))
-    obs.append(prim('cono', perla, loc=(2.05, 0, -0.04), rot=(0, 90, 0), esc=(0.22, 0.2, 0.75), radius1=1, depth=1, vertices=24))
-    obs.append(prim('esfera', teal, loc=(-0.1, 0, -0.04), esc=(1.5, 0.54, 0.22)))
-    obs.append(prim('esfera', oscuro, loc=(0.2, 0, -0.25), esc=(1.5, 0.42, 0.2)))
-    obs.append(prim('esfera', cabina, loc=(0.75, 0, 0.3), esc=(0.62, 0.26, 0.2)))
-    obs.append(prim('cilindro', rojo, loc=(1.5, 0, -0.03), rot=(0, 90, 0), esc=(0.3, 0.37, 0.05), vertices=32))
-    bloque = prim('cubo', perla, loc=(-1.25, 0, -0.02), esc=(0.65, 0.72, 0.34))
-    bisel(bloque, 0.12)
-    obs.append(bloque)
-    obs.append(prim('cubo', oscuro, loc=(-1.25, 0, -0.02), esc=(0.5, 0.74, 0.12)))
+    blanco = mat("nucleo", (1, 1, 1), emi=(0.9, 0.95, 1), emi_f=12)
+    neon = mat("neon", (0.2, 0.9, 1), emi=(0.15, 0.85, 1), emi_f=4)
+    plasma = mat("plasma", (0.6, 0.9, 1), emi=(0.4, 0.85, 1), emi_f=8)
+    obs = [prim('esfera', casco, loc=(0, 0, 0), esc=(1.3, 0.55, 0.42)),
+           prim('esfera', casco, loc=(-0.9, 0, 0), esc=(0.7, 0.6, 0.5))]
     for s in (1, -1):
-        obs.append(plano(perla, [(0.25, 0.4 * s), (-1.15, 1.3 * s), (-1.6, 1.35 * s), (-1.5, 0.4 * s)], 0.05, -0.08, 10))
-        obs.append(plano(teal, [(-0.95, 1.15 * s), (-1.12, 1.38 * s), (-1.65, 1.42 * s), (-1.57, 1.15 * s)], 0.055, -0.08, 10))
-        obs.append(plano(oscuro, [(1.25, 0.25 * s), (0.85, 0.7 * s), (0.62, 0.7 * s), (0.65, 0.25 * s)], 0.035, -0.15, -8))
-        obs.append(prim('esfera', rojo, loc=(-1.55, 1.38 * s, -0.08 + 1.38 * 0.176), esc=(0.08, 0.08, 0.08)))
-        # toberas
-        y = 0.4 * s
-        obs.append(prim('cilindro', oscuro, loc=(-1.95, y, -0.02), rot=(0, 90, 0), esc=(0.27, 0.27, 0.25), vertices=32))
-        obs.append(prim('toro', cromo, loc=(-2.07, y, -0.02), rot=(0, 90, 0), major_radius=0.25, minor_radius=0.05))
-        obs.append(prim('cilindro', blanco, loc=(-2.08, y, -0.02), rot=(0, 90, 0), esc=(0.19, 0.19, 0.02), vertices=24))
-        largo = [0.8, 1.15, 0.95][llama % 3]
-        obs.append(prim('cono', azul, loc=(-2.1 - largo / 2, y, -0.02), rot=(0, -90, 0),
-                        esc=(0.26, 0.26, largo), radius1=1, depth=1, vertices=16))
-        obs.append(prim('cono', blanco, loc=(-2.1 - largo * 0.28, y, -0.02), rot=(0, -90, 0),
-                        esc=(0.1, 0.1, largo * 0.55), radius1=1, depth=1, vertices=16))
-    obs.append(ala(perla, [(-0.75, 0.28), (-1.45, 0.95), (-1.8, 0.97), (-1.75, 0.28)], 0.045))
-    obs.append(ala(rojo, [(-1.4, 0.82), (-1.5, 0.96), (-1.8, 0.98), (-1.78, 0.82)], 0.05))
-    grupo(obs, loc=(0.15, 0, 0), rot=(alabeo, 0, 0), esc=1.0)
+        obs.append(prim('esfera', casco, loc=(1.25, 0, 0.27 * s), esc=(1.05, 0.22, 0.15), rot=(0, 6 * s, 0)))
+        obs.append(prim('esfera', casco, loc=(-1.05, 0, 0.6 * s), esc=(0.75, 0.14, 0.2), rot=(0, 35 * s, 0)))
+        obs.append(prim('esfera', neon, loc=(1.25, -0.2, 0.27 * s), esc=(0.9, 0.04, 0.04), rot=(0, 6 * s, 0)))
+        obs.append(prim('esfera', neon, loc=(-1.05, -0.12, 0.6 * s), esc=(0.6, 0.035, 0.035), rot=(0, 35 * s, 0)))
+    obs.append(prim('esfera', plasma, loc=(0.1, 0, 0.32), esc=(0.26, 0.26, 0.2)))
+    obs.append(prim('toro', cromo, loc=(0.1, 0, 0.3), major_radius=0.3, minor_radius=0.05))
+    obs.append(prim('esfera', plasma, loc=(1.75, 0, 0), esc=(0.13, 0.13, 0.13)))
+    obs += motor(cromo, blanco, -1.55, 0, 0, 0.24, (0.2, 0.55, 1.0), llama, 0.55)
+    grupo(obs, loc=(0.2, 0, 0), rot=(alabeo, 0, 0))
 
 
 def modulo(fase=0):
@@ -567,7 +562,7 @@ def tarea(nombre, fn, u, v, w, h, k, **kw):
     render(nombre)
 
 
-ALABEOS = [-38, -18, 0, 18, 38]        # de subir a bajar
+ALABEOS = [-30, -15, 0, 12, 24]        # de subir a bajar
 for i, a in enumerate(ALABEOS):
     for l in range(3):
         tarea("nave_%d_%d" % (i, l), nave, -0.5, 0, 56, 26, 8, alabeo=a, llama=l)

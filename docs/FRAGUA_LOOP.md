@@ -309,7 +309,7 @@ Lo de antes. Hechos ya en Dash: el 1 (`bob_paste` programa el blitter), el 2 (`b
 - **Plasma Requiem**, el arte del matamarcianos, prerrenderizado como los juegos AGA de los 90 y pasado a píxel de Amiga
   con su paleta contada (reparto en la sección I+). En `examples/recreativa/arte/`: IFF ILBM de 8 planos (CMAP de
   256 con la paleta de la escena, FRJA de Forja con el ancho del fotograma y GRAB) y su PNG.
-  - Nave **Alcotán** (`nave`, 56x26, 5 inclinaciones x 3 llamas), módulo **Lúa** (`modulo`, 28x28, 8 fotogramas
+  - Nave de horquilla (`nave`, 56x26, 5 inclinaciones x 3 llamas; el 2026-12-01 sustituye a la primera, Alcotán, porque al usuario le parecía un avión), módulo **Lúa** (`modulo`, 28x28, 8 fotogramas
     girando), enemigos **Velo** (medusa, 32x32, 6), **Erizo** (mina, 32x32, 8) y **Larva** (48x28, 4), el grande
     **Galeón** (96x48, 2) y el jefe **la Matriz** (unos 160x128 por piezas: cuerpo, corazón con el ojo en 3
     fotogramas, dos mandíbulas cerrada y abierta, vértebra de tentáculo y garra; `jefe.txt` da dónde va cada una).
