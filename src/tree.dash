@@ -569,6 +569,9 @@ func fragua_set_root(root: Node)
     end
     t.root = root
     t.bg_dirty = true
+    # (a scene without a camera starts at 0, 0, not where the last one was)
+    t.cam_x = 0
+    t.cam_y = 0
     if root != nil
         fragua_enter(root)
         fragua_ready(root)

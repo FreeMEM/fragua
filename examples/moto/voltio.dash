@@ -1,0 +1,417 @@
+# VOLTIO: a side-view motorbike race in lights on black, made with Forja and Fragua.
+#
+# Ride to the finish line of each stage before the red rival does. Ramps throw you over cars and buses; land with
+# the bike level or you crash. Three stages, three lives.
+#   Right: gas. Left: brake. Up (or fire): wheelie; in the air, up and down turn the bike. Esc: back to the title.
+#
+# How it is made (the course, docs/tutorial/moto.md, goes through it step by step):
+#   - juego.fragua and juego.dash: Forja's game settings (a hardware scroll screen and the LED palette).
+#   - tiles.iff: the tileset. Its LED tiles come from Forja's Maps ("LED tileset": one per collision kind and
+#     colour), the cars, buses, lamps and the neon signs (the title, GAME OVER, YOU WIN) from Sprites' neon brush.
+#   - player.iff, rival.iff: the bikes, a frame every 10 degrees, drawn with the neon brush.
+#   - level1.fmap, level2.fmap, level3.fmap, title.fmap, gameover.fmap, win.fmap: Forja's Maps. Each level has
+#     its road (with ramps and slopes), its collision layer and the objects "player", "rival" and "door" (the
+#     finish line).
+#   - The scenes (*.escena, made in Forja's Scenes; their .dash are written from them): player and rival (a node
+#     with the Motorbike behaviour and its picture), hud (the score bar), level1-3 (the map, which makes the bikes
+#     from its objects, the camera and the bar), title, gameover and win.
+#   - This file: the scripts the scenes name (Rider, Race, Hud, Title, EndScreen) and Main.
+#   - tools/recursos.py moto makes the pictures, maps and sounds again, the way Forja's tools draw them.
+#
+# With ENV:FRAGUA_DEMO it plays by itself for 1500 frames and prints what it measured (for the tests).
+
+import "../../fragua.dash"
+import "juego.dash"
+import "title.dash"
+import "level1.dash"
+import "level2.dash"
+import "level3.dash"
+import "gameover.dash"
+import "win.dash"
+import "shots.dash"
+
+const ROAD_Y = 192                # the top of the road (row 12 of the maps)
+const STAGES = 3
+
+# the LED colours of led_palette (juego.dash), three pens each
+const GREEN = 0
+const CYAN = 1
+const RED = 2
+const YELLOW = 3
+const PINK = 4
+
+var demo: Bool = false
+var crashes: Int = 0              # the player's, for the demo's line
+var race_finish: Int = 1          # the finish line's x in this stage (Race), for the bar
+var message: String = ""          # what the bar says instead of its gauges (say)
+var message_time: Int = 0
+
+# The bar says text for so many frames
+func say(text: String, frames: Int)
+    message = text
+    message_time = frames
+end
+
+# The scene of a stage
+func stage_scene(k: Int) -> Node
+    if k == 2
+        return scene_level2()
+    elif k == 3
+        return scene_level3()
+    end
+    return scene_level1()
+end
+
+# Where a bike comes back after a crash: the first place after x with four columns of road (not a car, a ramp,
+# a hill or a hole)
+func safe_x(x: Int) -> Int
+    c = x / 16 + 2
+    while c < x / 16 + 300
+        if ground_y(c * 16 + 8, 0) == ROAD_Y and ground_y(c * 16 + 24, 0) == ROAD_Y and ground_y(c * 16 + 40, 0) == ROAD_Y and ground_y(c * 16 + 56, 0) == ROAD_Y
+            return c * 16 + 8
+        end
+        c = c + 1
+    end
+    return x
+end
+
+# A rider (player.escena and rival.escena): after a crash it blinks for a second and comes back on the road
+# further on. The player's wheelies score; a bike stuck against a car (too slow to climb it) crashes.
+struct Rider: Script
+    wait: Int = 0                 # frames until it comes back
+    wheelie: Int = 0              # steps on the back wheel
+    stuck: Int = 0                # steps standing still
+    steps: Int = 0                # (the demo's clock)
+
+    func ready(n: Node)
+        n.always_active = true    # (the rival goes on also far from the camera)
+    end
+
+    func process(n: Node, delta: Int)
+        if self.wait > 0
+            self.wait = self.wait - delta
+            n.visible = (self.wait / 4) % 2 == 0
+            if self.wait <= 0
+                n.visible = true
+                send_signal(n, "respawn", n, safe_x(n.x))
+                b = motorbike_of(n)
+                b.speed = Fixed(2)
+            end
+        end
+    end
+
+    func physics_process(n: Node)
+        b = motorbike_of(n)
+        if b == nil or b.crashed
+            return
+        end
+        player = n.is_in_group("player")
+        if player and demo
+            # the demo's hands: gas, a wheelie now and then, the nose down in the air
+            self.steps = self.steps + 1
+            t = self.steps
+            action_force("right", true)
+            action_force("up", b.on_ground and t % 200 > 120 and t % 200 < 150)
+            action_force("down", not b.on_ground and b.pitch > Fixed(8))
+        end
+        if player and b.on_ground and b.pitch > Fixed(12)
+            self.wheelie = self.wheelie + 1
+            if self.wheelie % 10 == 0
+                game_add("score", 10)
+            end
+        end
+        if b.on_ground and b.speed < Fixed(0.2) and (action_pressed("right") or not player)
+            self.stuck = self.stuck + 1
+            if self.stuck > 50
+                self.stuck = 0
+                b.crash(n, CRASH_WALL)
+            end
+        else
+            self.stuck = 0
+        end
+    end
+
+    func on_signal(n: Node, name: String, from: Node, data: Int)
+        if name == "crashed"
+            self.wait = 50
+            if n.is_in_group("player")
+                crashes = crashes + 1
+            end
+        end
+    end
+end
+
+# A stage (the root of level1-3.escena): who gets to the finish line first, and what comes next
+struct Race: Script
+    state: Int = 0                # 0 racing, 1 the player finished, 2 the rival did, 3 no lives left
+    wait: Int = 0
+    player: Node = nil
+    rival: Node = nil
+
+    func ready(n: Node)
+        self.player = n.get_node("Player")
+        self.rival = n.get_node("Rival")
+        road = n.get_node("Road")
+        race_finish = map_pixel_width(road)
+        for o in map_objects(road, "door")
+            race_finish = map_object_x(road, o)
+        end
+        stage = game_get("stage")
+        # the rival is a bit faster in each stage
+        motorbike_of(self.rival).ai_speed = Fixed(33 + 2 * stage) / 10
+        say("STAGE #{stage}", 100)
+        play_sound("start.8svx")
+    end
+
+    func process(n: Node, delta: Int)
+        capture()
+        if action_just_pressed("quit")
+            change_scene(scene_title())
+            return
+        end
+        if self.wait > 0
+            self.wait = self.wait - delta
+            if self.wait <= 0
+                self.next()
+            end
+            return
+        end
+        if game_get("lives") <= 0
+            self.over(3, "GAME OVER")
+        elif self.player.x >= race_finish
+            game_add("score", 1000)
+            play_sound("finish.8svx")
+            self.over(1, "FINISH")
+        elif self.rival.x >= race_finish
+            game_add("lives", -1)
+            self.over(2, "TOO SLOW")
+        end
+        # the rival's engine sounds louder when it is near
+        if fragua_tree.frames % 10 == 0
+            d = self.player.x - self.rival.x
+            if d < 0
+                d = 0 - d
+            end
+            v = 32 - d / 12
+            if v < 0
+                v = 0
+            end
+            sound_volume(1, v)
+        end
+    end
+
+    func over(state: Int, text: String)
+        self.state = state
+        self.wait = 150
+        say(text, 150)
+    end
+
+    func next()
+        if game_get("score") > game_get("hi")
+            game_set("hi", game_get("score"))
+        end
+        stage = game_get("stage")
+        if self.state == 1
+            stage = stage + 1
+            game_set("stage", stage)
+        end
+        if game_get("lives") <= 0
+            change_scene(scene_gameover())
+        elif stage > STAGES
+            change_scene(scene_win())
+        else
+            change_scene(stage_scene(stage))
+        end
+    end
+
+    func physics_process(n: Node)
+    end
+
+    func on_signal(n: Node, name: String, from: Node, data: Int)
+    end
+end
+
+# The score bar (hud.escena): its labels show the score and the lives; this draws the bike before the lives and,
+# in the middle, a message (say) or two plain bars: the speed and how far the player (and the rival) are
+const BAR_X = 100
+const BAR_W = 144
+
+struct Hud: Script
+    version: Int = -1             # the background it painted on (fragua_tree.bg_version)
+    shown: String = "?"
+    speed: Int = -1
+    went: Int = -1
+    rival_went: Int = -1
+    player: Node = nil
+    rival: Node = nil
+
+    func ready(n: Node)
+    end
+
+    func process(n: Node, delta: Int)
+        s = fragua_screen
+        if self.version != fragua_tree.bg_version
+            # the background was drawn again: what does not change
+            self.version = fragua_tree.bg_version
+            self.shown = "?"
+            s.background_start()
+            neon_circle(266, 247, 3, CYAN)
+            neon_circle(288, 247, 3, CYAN)
+            neon_lines([266, 247, 274, 241, 284, 241, 288, 247], CYAN, false)
+            neon_lines([274, 241, 279, 236, 284, 238], CYAN, false)
+            s.background_end()
+        end
+        if message_time > 0
+            message_time = message_time - delta
+            if message_time <= 0
+                message = ""
+            end
+        end
+        if message != self.shown
+            self.shown = message
+            self.speed = -1
+            self.went = -1
+            s.background_start()
+            gfx_pen(0)
+            gfx_rect(BAR_X - 2, 233, BAR_X + BAR_W + 1, 255)
+            if message != ""
+                led_grid(4, 2)                # (big LEDs, like the labels')
+                led_text(BAR_X + (BAR_W - led_text_width(message)) / 2, 235, message, PINK)
+                led_grid(4, 1)
+            end
+            s.background_end()
+        end
+        if message != "" or fragua_tree.frames % 4 != 0
+            return
+        end
+        if self.player == nil
+            self.player = get_tree_root().get_node("Player")
+            self.rival = get_tree_root().get_node("Rival")
+        end
+        b = motorbike_of(self.player)
+        speed = Int(b.speed * BAR_W / b.top_speed)
+        went = self.player.x * BAR_W / race_finish
+        rival_went = self.rival.x * BAR_W / race_finish
+        if went > BAR_W
+            went = BAR_W
+        end
+        if rival_went > BAR_W - 2
+            rival_went = BAR_W - 2
+        end
+        if speed != self.speed or went != self.went or rival_went != self.rival_went
+            s.background_start()
+            if speed != self.speed
+                self.speed = speed
+                gfx_pen(led_pen(YELLOW, LED_HALO))
+                gfx_rect(BAR_X, 237, BAR_X + BAR_W - 1, 242)
+                if speed > 0
+                    gfx_pen(led_pen(YELLOW, LED_LIT))
+                    gfx_rect(BAR_X, 237, BAR_X + speed - 1, 242)
+                end
+            end
+            self.went = went
+            self.rival_went = rival_went
+            gfx_pen(led_pen(PINK, LED_HALO))
+            gfx_rect(BAR_X, 247, BAR_X + BAR_W - 1, 252)
+            if went > 0
+                gfx_pen(led_pen(PINK, LED_LIT))
+                gfx_rect(BAR_X, 247, BAR_X + went - 1, 252)
+            end
+            gfx_pen(led_pen(RED, LED_CORE))
+            gfx_rect(BAR_X + rival_went, 245, BAR_X + rival_went + 1, 254)
+            s.background_end()
+        end
+    end
+
+    func physics_process(n: Node)
+    end
+
+    func on_signal(n: Node, name: String, from: Node, data: Int)
+    end
+end
+
+# The title (title.escena): the rival rides past the neon letters again and again; fire starts a game
+struct Title: Script
+    t: Int = 0
+
+    func ready(n: Node)
+    end
+
+    func process(n: Node, delta: Int)
+        capture()
+        self.t = self.t + delta
+        fire = n.get_node("Fire")
+        if (self.t / 25) % 2 == 0
+            fire.set_text("PUSH FIRE")
+        else
+            fire.set_text("")
+        end
+        rival = n.get_node("Rival")
+        if rival.x > 400
+            send_signal(rival, "respawn", rival, 8)
+        end
+        if action_just_pressed("quit")
+            quit()
+        elif action_just_pressed("fire") or (demo and self.t > 100)
+            game_set("score", 0)
+            game_set("lives", 3)
+            game_set("stage", 1)
+            change_scene(scene_level1())
+        end
+    end
+
+    func physics_process(n: Node)
+    end
+
+    func on_signal(n: Node, name: String, from: Node, data: Int)
+    end
+end
+
+# The end of a game (gameover.escena and win.escena): their Timer goes back to the title by itself; fire, sooner
+struct EndScreen: Script
+    t: Int = 0
+
+    func ready(n: Node)
+        sound_stop(0)
+        sound_stop(1)
+    end
+
+    func process(n: Node, delta: Int)
+        capture()
+        self.t = self.t + delta
+        if self.t > 50 and (action_just_pressed("fire") or action_just_pressed("quit"))
+            change_scene(scene_title())
+        end
+    end
+
+    func physics_process(n: Node)
+    end
+
+    func on_signal(n: Node, name: String, from: Node, data: Int)
+    end
+end
+
+Main
+    demo = env_get("FRAGUA_DEMO") != ""
+    s = game_screen("Voltio")
+    if s == nil
+        Print "voltio: the screen does not open"
+    else
+        if cpu_model() < 68020
+            set_frame_rate(25)            # a 68000: 25 pictures a second (the physics stays at 50 steps)
+        end
+        if demo
+            fragua_tree.stop_after = 1500
+        end
+        shots_start()
+        game_set("hi", 0)
+        run(scene_title())
+        sound_stop(0)
+        sound_stop(1)
+        t = fragua_tree
+        if demo
+            Print "voltio: #{t.frames} frames, stage #{game_get("stage")}, score #{game_get("score")}, lives #{game_get("lives")}, crashes #{crashes}, lost #{t.lost}, work #{t.work / t.frames} ms a frame (at most #{t.worst}), physics #{t.ms_physics / t.frames}, process #{t.ms_process / t.frames}, draw #{t.ms_draw / t.frames}"
+        end
+        close_screen(s)
+    end
+end

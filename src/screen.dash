@@ -18,10 +18,13 @@
 # each frame, does it).
 #
 # A scroll screen (open_scroll_screen) shows a window of a wider bitmap that the hardware moves pixel by pixel: the
-# tree paints the tile map on it as it comes in, the background bitmap is only the score bar under the view (copied
-# in each frame) and the sprites are BOBs that keep what they cover (bob_draw), put back at the start of the frame.
+# tree paints the tile map on it as it comes in, the background bitmap is only the score bar under the view and the
+# sprites are BOBs that keep what they cover (bob_draw), put back at the start of the frame. The bar is shown with
+# Dash's scroll_bar (the copper splits the screen: the bar's lines show another bitmap, which does not move): it is
+# copied there only when it changes (background_end, a label). If scroll_bar cannot, it is copied in each frame.
 
 const FRAGUA_BACKGROUND = 30       # the bitmap of the background
+const FRAGUA_BAR = 29              # scroll screen: the bitmap that scroll_bar shows under the view
 
 struct Screen
     width: Int
@@ -37,6 +40,9 @@ struct Screen
     ox: Int = 0           # scroll: where the window is in the bitmap in this frame (scroll_x, scroll_y)
     oy: Int = 0
     touched: [Int] = []   # scroll: what was drawn without keeping what it covered (x in the window and width)
+    bar: Int = 0          # scroll: the score bar with scroll_bar: 0 not tried yet, 1 on, 2 it cannot (copied each frame)
+    bar_lines: Int = 0    # its lines
+    bar_dirty: Bool = true  # the background under the view changed: copy it to the bar's bitmap
 
     func color(i: Int, r: Int, g: Int, b: Int)
         gfx_rgb8(i, r, g, b)
@@ -89,6 +95,7 @@ struct Screen
     func background_end()
         bitmap_draw_screen()
         self.pending = 2
+        self.bar_dirty = true
     end
 
     # At the start of each frame: the whole background, if it changed and this buffer does not have it yet; if not,
@@ -153,6 +160,7 @@ struct Screen
     # The background changed there: put back now in this buffer and when the other one comes
     func refresh(x: Int, y: Int, w: Int, h: Int)
         if self.scroll
+            self.bar_dirty = true
             return
         end
         self.restore(x, y, w, h)
@@ -201,6 +209,10 @@ struct Screen
     end
 
     func close()
+        if self.bar == 1
+            bitmap_free(FRAGUA_BAR)
+            self.bar = 0
+        end
         if self.has_background
             bitmap_free(FRAGUA_BACKGROUND)
             self.has_background = false
@@ -234,6 +246,10 @@ end
 
 # The same as s.close(), for inside an if or a function: dash --gcc reads x.close() there as a window's close
 func close_screen(s: Screen)
+    if s.bar == 1
+        bitmap_free(FRAGUA_BAR)      # (it takes the bar away too)
+        s.bar = 0
+    end
     if s.has_background
         bitmap_free(FRAGUA_BACKGROUND)
         s.has_background = false

@@ -89,7 +89,7 @@ JSON en UTF-8. Ejemplo (`examples/plataformas/enemy.escena`):
 | `Area2D` | `new_area2d` | `layer`, `mask`, `monitoring` |
 | `TileMap` | `new_tilemap` | `file` (un `.fmap`), `tileset`, `iso`, `spawn` |
 | `Camera2D` | `new_camera2d` | `target` (ruta), `limits: [w, h]` o `"map"` |
-| `Label` | `new_label` | `text`, `pen`, `bg`, `bind`, `prefix` |
+| `Label` | `new_label` | `text`, `pen`, `bg`, `bind`, `prefix`, `led` (letras de LEDs de ese color) |
 | `Timer` | `new_timer` | `wait`, `one_shot`, `autostart` |
 | `AudioPlayer` | `new_audio` | `file`, `channel`, `volume` |
 | `Particles2D` | `new_particles2d` | `amount`, `pen`, `lifetime`, `speed`, `gravity`, `size`, `one_shot` |
@@ -141,8 +141,8 @@ Un evento es "cuando llegue esta señal a este nodo (y se cumpla esto), haz esto
 | `emit` | emite una señal de este nodo | `n.emit("opened", 0)` |
 | `damage` | daña al otro (`value`) | `send_signal(other, "damage", n, 1)` |
 | `spawn` | una copia de otra escena junto a este nodo (`x`, `y`) | `spawn(n, scene_bullet(), 8, 0)` |
-| `play` | una animación (`target`: ruta del sprite) | `n.get_node("Sprite").play("die")` |
-| `start` | arranca un Timer o unas partículas (`target`) | `n.get_node("Timer").start()` |
+| `play` | una animación (`target`: ruta del sprite) | `target = n.get_node("Sprite")` y `target.play("die")` |
+| `start` | arranca un Timer o unas partículas (`target`) | `target = n.get_node("Timer")` y `target.start()` |
 | `show`, `hide` | enseña o esconde (`target` opcional) | `n.visible = true` |
 | `change_scene` | cambia de escena | `change_scene(scene_level2())` |
 | `quit` | acaba el juego | `quit()` |

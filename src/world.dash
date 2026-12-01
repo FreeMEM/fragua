@@ -99,7 +99,7 @@ func new_tilemap_with(name: String, file: String, tileset: String) -> Node
             x = 0
             while x < m.width
                 v = tilemap_get(id, m.collision, x, y) & 0x3FFF
-                if v == TILE_SLOPE_UP or v == TILE_SLOPE_DOWN
+                if v >= TILE_SLOPE_UP
                     m.slopes = true
                 elif v == TILE_LADDER or v == TILE_DAMAGE
                     m.specials = true
@@ -442,7 +442,37 @@ func fragua_scroll_update()
     s.oy = scroll_y()
     hy = t.view_y + t.view_h
     if hy < s.height and s.has_background
-        bitmap_blit(FRAGUA_BACKGROUND, 0, hy, s.width, s.height - hy, s.ox, s.oy + hy)
+        if s.bar == 0 or s.bar_lines != s.height - hy
+            fragua_scroll_bar(s, s.height - hy)
+        end
+        if s.bar == 1
+            # (the bar's own bitmap: copied when it changes, the copper shows it)
+            if s.bar_dirty
+                bitmap_draw_to(FRAGUA_BAR)
+                bitmap_blit(FRAGUA_BACKGROUND, 0, hy, s.width, s.height - hy, 0, 0)
+                bitmap_draw_screen()
+                s.bar_dirty = false
+            end
+        else
+            bitmap_blit(FRAGUA_BACKGROUND, 0, hy, s.width, s.height - hy, s.ox, s.oy + hy)
+        end
+    end
+end
+
+# The score bar of a scroll screen: lines lines at the bottom that show a bitmap of their own (scroll_bar)
+func fragua_scroll_bar(s: Screen, lines: Int)
+    if s.bar == 1
+        bitmap_free(FRAGUA_BAR)
+    end
+    s.bar = 2
+    s.bar_lines = lines
+    s.bar_dirty = true
+    if env_get("FRAGUA_NO_BAR") == "" and bitmap_create(FRAGUA_BAR, s.width, lines, s.depth)
+        if scroll_bar(FRAGUA_BAR, lines)
+            s.bar = 1
+        else
+            bitmap_free(FRAGUA_BAR)
+        end
     end
 end
 
@@ -454,24 +484,10 @@ func fragua_scroll_touched()
     if s.touched.length == 0
         return
     end
-    m = t.scroll_map
-    if m != nil
-        ts = m.map.tile
-        l = 0
-        while tilemap_layer_type(m.map.id, l) != 0
-            l = l + 1
-        end
+    if t.scroll_map != nil
         i = 0
         while i < s.touched.length
-            c = (s.touched[i] + t.cam_x) / ts
-            c1 = (s.touched[i] + s.touched[i + 1] - 1 + t.cam_x) / ts
-            while c <= c1
-                # (a cell set to another value and back: Dash paints its column again)
-                v = tilemap_get(m.map.id, l, c, 0)
-                tilemap_set(m.map.id, l, c, 0, v + 1)
-                tilemap_set(m.map.id, l, c, 0, v)
-                c = c + 1
-            end
+            scroll_touch(s.touched[i] + t.cam_x, s.touched[i + 1])
             i = i + 2
         end
     end
@@ -596,8 +612,22 @@ func fragua_labels()
             if not fragua_shown(n)
                 text = ""
             end
-            w = font_text_width(text)
-            h = font_height()
+            # (LED letters: 3 x 5 LEDs of 2 x 2 pixels, led_grid(4, 2), 20 lines high with their halo)
+            led = lb.led >= 0
+            pitch = fragua_led_pitch
+            size = fragua_led_size
+            tw = 0
+            h = 20
+            if led
+                led_grid(4, 2)
+                if text != ""
+                    tw = led_text_width(text)
+                end
+            else
+                tw = font_text_width(text)
+                h = font_height()
+            end
+            w = tw
             if w < lb.shown_w
                 w = lb.shown_w
             end
@@ -608,15 +638,22 @@ func fragua_labels()
                     gfx_rect(x, y, x + w - 1, y + h - 1)
                 end
                 if text != ""
-                    gfx_pen(lb.pen)
-                    gfx_text_at(x, y + font_baseline(), text)
+                    if led
+                        led_text(x, y, text, lb.led)
+                    else
+                        gfx_pen(lb.pen)
+                        gfx_text_at(x, y + font_baseline(), text)
+                    end
                 end
                 bitmap_draw_screen()
                 if w > 0
                     s.refresh(x, y, w, h)
                 end
                 lb.shown = text
-                lb.shown_w = font_text_width(text)
+                lb.shown_w = tw
+            end
+            if led
+                led_grid(pitch, size)
             end
         end
     end

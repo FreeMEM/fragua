@@ -1,0 +1,18 @@
+# Lo escribe el editor de escenas de Forja con los ajustes del juego (Juego > Ajustes del juego, que se guardan
+# en juego.fragua). Se vuelve a escribir al cambiarlos: tus cambios aquí se pierden.
+
+import "../../fragua.dash"
+
+# La pantalla del juego: de scroll de hardware. Enseña 320 x 256 de un bitmap más ancho y la cámara la mueve
+# píxel a píxel por el primer mapa (TileMap), tan largo como sea. El marcador va debajo de la vista.
+func game_screen(title: String) -> Screen
+    s = open_scroll_screen(320, 256, 4)
+    if s == nil
+        return nil
+    end
+    # la paleta LED: el 0 negro y tres tonos (halo, encendido y centro) de cada color
+    led_palette([0x40FF40, 0x00C8FF, 0xFF3030, 0xFFD000, 0xFF40E0])
+    set_view(0, 0, 320, 232)
+    set_hud_color(0)
+    return s
+end

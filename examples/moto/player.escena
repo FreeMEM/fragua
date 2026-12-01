@@ -1,0 +1,88 @@
+{
+  "fragua": 1,
+  "name": "Player",
+  "root": {
+    "type": "Node2D",
+    "name": "Player",
+    "props": {
+      "z_index": 2
+    },
+    "groups": [
+      "player"
+    ],
+    "script": "Rider",
+    "behaviors": [
+      {
+        "type": "Motorbike",
+        "props": {
+          "wheelbase": 24,
+          "max_pitch": 55,
+          "engine": 0,
+          "engine_volume": 44
+        }
+      }
+    ],
+    "events": [
+      {
+        "signal": "crashed",
+        "actions": [
+          {
+            "do": "start",
+            "target": "Sparks"
+          },
+          {
+            "do": "sound",
+            "file": "crash.8svx"
+          },
+          {
+            "do": "add",
+            "var": "lives",
+            "value": -1
+          }
+        ]
+      },
+      {
+        "signal": "landed",
+        "actions": [
+          {
+            "do": "sound",
+            "file": "land.8svx"
+          },
+          {
+            "do": "add",
+            "var": "score",
+            "value": 50
+          }
+        ]
+      }
+    ],
+    "children": [
+      {
+        "type": "Sprite2D",
+        "name": "Picture",
+        "props": {
+          "image": "player.iff",
+          "offset": [
+            -14,
+            -36
+          ]
+        }
+      },
+      {
+        "type": "Particles2D",
+        "name": "Sparks",
+        "props": {
+          "x": 12,
+          "y": -10,
+          "amount": 14,
+          "pen": 6,
+          "lifetime": 30,
+          "speed": 40,
+          "gravity": 3,
+          "size": 2,
+          "one_shot": true
+        }
+      }
+    ]
+  }
+}

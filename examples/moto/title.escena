@@ -1,0 +1,42 @@
+{
+  "fragua": 1,
+  "name": "Title",
+  "root": {
+    "type": "Node",
+    "name": "Title",
+    "script": "Title",
+    "children": [
+      {
+        "type": "TileMap",
+        "name": "Logo",
+        "props": {
+          "file": "title.fmap",
+          "spawn": {
+            "rival": "rival.escena"
+          }
+        }
+      },
+      {
+        "type": "Label",
+        "name": "Fire",
+        "props": {
+          "x": 8,
+          "y": 235,
+          "text": "PUSH FIRE",
+          "led": 4
+        }
+      },
+      {
+        "type": "Label",
+        "name": "Hi",
+        "props": {
+          "x": 196,
+          "y": 235,
+          "bind": "hi",
+          "prefix": "HI ",
+          "led": 3
+        }
+      }
+    ]
+  }
+}

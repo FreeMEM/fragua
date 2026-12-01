@@ -111,8 +111,9 @@ Orden (cada paso se comprueba en el emulador y deja algo usable):
 - I4. **Mapas para niveles largos de lado** (lo de lado, hecho el 2026-12-01 en Forja, rama `mapas-moto`: ver la
   bitácora): un nivel muy ancho, cómodo de editar (desplazar, copiar tramos, marcar rampas y obstáculos); y luego
   tiles en rombo para el isométrico (decidido el 17/11; sin hacer).
-- I5. **El juego, hecho con Forja**: `examples/moto/` en Fragua, montado con la extensión Escenas, los editores de
-  sprites y mapas y el mínimo de código, con todas las imágenes y sonidos.
+- I5. **El juego, hecho con Forja** (hecho el 2026-12-01, rama `moto`: ver la bitácora): `examples/moto/` en Fragua,
+  **Voltio**, montado con la extensión Escenas, los editores de sprites y mapas y el mínimo de código, con todas las
+  imágenes y sonidos.
 - I6. **El curso**: `docs/tutorial/moto.md` y `moto.en.md`, un capítulo por paso, con capturas de Forja, todo el
   código y las imágenes, desde proyecto nuevo hasta el juego terminado.
 
@@ -170,7 +171,22 @@ Con `./dash`, el mismo Pong con nodos gasta 26 ms y plataformas 80.
 
 ## Lo que le falta a Dash (con precisión)
 
-Lo nuevo (2026-12-01, del paso I2):
+Lo nuevo (2026-12-01, del paso I5):
+- **`screen_save_png` tarda unos 7 segundos** por una pantalla de 320 x 256 de 4 planos en un A1200 (FS-UAE; el
+  juego mide 7,7 s en la imagen que la llama). Para el curso y los vídeos se sacan muchas: vendría bien comprimir
+  poco (o nada: zlib nivel 0 o 1) o guardar en IFF ILBM, que no comprime. Caso: `examples/moto/shots.dash` con
+  `ENV:VOLTIO_SHOTS "10 0 2500"`.
+- **`./dash --gcc` no deja llamar a un método de lo que devuelve otra llamada** en una línea suelta:
+  `n.get_node("Sparks").start()` da "no se esperaba `.` aquí" (`./dash` lo compila). Como `f()[0]`, que ya estaba
+  apuntado. Las acciones `play`, `start`, `show`, `hide` y `destroy` con `target` de las escenas lo generaban: ahora
+  `tools/escena.py` y `tools/escena.dash` lo pasan por una variable (`target = n.get_node(...)`). Caso mínimo:
+  `struct A` con `func b() -> A` y `func c()`, y en `Main` `x = A()` y `x.b().c()`.
+- Nada más del juego. Lo de abajo del paso I2 está hecho en Dash (PR #232 y #233:
+  `scroll_bar`, `scroll_touch`, `bitmap_blit` con el blitter, `gfx_*` que recortan, mapas de hasta 1M celdas,
+  objetos más allá de 32767 y `screen_save_png` de una pantalla de scroll); Fragua ya usa `scroll_bar` y
+  `scroll_touch`.
+
+Del paso I2 (hecho ya en Dash):
 - **Un marcador fijo debajo de una pantalla de scroll.** Hoy el marcador va en el mismo bitmap que se desplaza, así
   que Fragua lo copia en cada imagen a donde está la ventana (`bitmap_blit` de 320 x 24 en 4 planos): 4,3 ms por
   imagen en un A1200 y 5 en un A500, más que pintar las dos motos. Lo de los juegos de siempre es partir la pantalla
@@ -227,6 +243,46 @@ Lo de antes. Hechos ya en Dash: el 1 (`bob_paste` programa el blitter), el 2 (`b
    del bitmap; sin mirar a fondo): las capturas de un juego con scroll, del emulador.
 
 ## Bitácora
+
+### 2026-12-01 (paso I5, rama `moto`)
+- **Voltio** (`examples/moto/`): una carrera de motos de lado contra un rival rojo, en tres etapas cortas (230, 300
+  y 380 columnas), con rampas que lanzan sobre coches (amarillos), autobuses (rosas) y hoyos, colinas suaves y
+  jorobas, caballitos que puntúan, tres vidas, choque y vuelta a la carretera más adelante, meta, "TOO SLOW" si llega
+  antes el rival (que es más rápido en cada etapa), título con el rótulo de neón, fin de partida ("GAME OVER") y de
+  juego ("YOU WIN"), récord, sonido de motor (el del jugador y el del rival, que suena más cerca) y efectos (choque,
+  aterrizaje, salida y meta). Todo luces sobre negro: suelo y letras de LEDs, motos y vehículos de neón, cada uno de
+  su color; el marcador abajo, quieto (`scroll_bar`), con los puntos y las vidas en letras de LEDs y dos barras lisas
+  (velocidad, y el avance del jugador con una marca del rival).
+- **Cómo se monta, como en Forja:** `juego.fragua` y `juego.dash` (los ajustes del juego de Escenas: pantalla de
+  scroll y paleta LED); `tiles.iff` (los tiles de LEDs del "tileset de LEDs" de Mapas y, con el pincel de neón de
+  Sprites, coche, autobús, farola y los rótulos del título, "GAME OVER" y "YOU WIN"); `player.iff` y `rival.iff` (8 fotogramas cada 10 grados); seis mapas
+  `.fmap` con su capa de choques (rampas y cuestas de Fragua) y los objetos `player`, `rival` y `door` (la meta);
+  nueve escenas (`player`, `rival`, `hud`, `level1-3`, `title`, `gameover`, `win`) y sus `.dash` generados por
+  `tools/escena.py`. Los mapas hacen las motos con `spawn`; la escena del marcador es una instancia en cada nivel; los
+  sonidos del jugador, sus puntos por aterrizar y su vida de menos son eventos sin código; las pantallas del final
+  vuelven al título con un `Timer` y un evento. El código a mano, `voltio.dash`: cinco scripts cortos (Rider, Race,
+  Hud, Title, EndScreen) y `Main`. `tools/recursos.py moto` hace otra vez las imágenes, mapas y sonidos como los
+  dibujan las herramientas de Forja (como `tests/nivel_moto.py` y `moto_escena.py` de Forja).
+- **Fragua:** el marcador de una pantalla de scroll va con `scroll_bar` de Dash: se copia a su bitmap solo cuando
+  cambia (antes, 4,3 ms por imagen); si no se puede, como antes (`ENV:FRAGUA_NO_BAR` lo fuerza, para probar). Lo
+  pintado sin guardar el fondo se borra con `scroll_touch`. `Label` con `led` (letras de LEDs de ese color, 2 x 2
+  píxeles, 20 líneas). `motorbike_of(n)` (leer la velocidad, la marcha o el ángulo de la moto de un nodo desde un
+  script) y la señal `"respawn"` (data: la x) para Motorbike. Un mapa cargado con solo cuestas suaves (7 a 10) cuenta
+  como mapa con pendientes. Al cambiar de escena la cámara vuelve a 0, 0 (una escena sin `Camera2D`, como el título
+  tras una partida, salía donde estaba la anterior). Las acciones de eventos con `target` van por una variable (lo de
+  `--gcc` de arriba).
+- Los choques echan chispas: un `Particles2D` en la escena de cada moto y la acción `start` en el evento `crashed`.
+- **Pruebas:** `tests/todas.sh` lleva Voltio en modo demo (juega solo 1500 imágenes: título, etapas 1 y 2 y parte de
+  la 3). Pasa en A1200 por los dos caminos; `tests/escena_amiga.sh` (la orden Escena del Amiga) también con las
+  escenas de Voltio. Medidas a velocidad real (FS-UAE, A1200 sin Fast): 16-17 ms por imagen
+  con `./dash` y con `--gcc` (física 5, dibujo 7-8); pierde imágenes al cambiar de escena (cargar el mapa: hasta 0,4 s)
+  y alguna suelta. En A500 (`--gcc`, a 25 imágenes por segundo): 79 ms por imagen (física 40, dibujo 22): unas 12
+  imágenes por segundo, juega pero lento; no se persiguió.
+- Capturas: `shots.dash` (`ENV:VOLTIO_SHOTS`, `screen_save_png` desde el juego, un paso de física por imagen;
+  `ENV:VOLTIO_FRAMES`, cuánto juega la demo). El vídeo y casi todas las capturas, con Amiberry en un Xvfb propio y `ffmpeg -f x11grab` (Amiberry escala 1,908: se recorta 611 x 489 desde 350, 271 y
+  se vuelve a 320 x 256 con vecino más cercano).
+- Falta: el curso (I6). Ideas sin hacer: el rival no salta con cabeza (va a su velocidad y se endereza), los coches no
+  se mueven, no hay música.
 
 ### 2026-12-01 (paso I4, en Forja, rama `mapas-moto`)
 - **Mapas** (`forja/docs/MAPAS_DISENO.md`, sección 10): niveles de hasta 1024 columnas (el tope de `tilemap_create`)

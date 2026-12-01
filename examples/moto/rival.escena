@@ -1,0 +1,67 @@
+{
+  "fragua": 1,
+  "name": "Rival",
+  "root": {
+    "type": "Node2D",
+    "name": "Rival",
+    "props": {
+      "z_index": 1
+    },
+    "groups": [
+      "rival"
+    ],
+    "script": "Rider",
+    "behaviors": [
+      {
+        "type": "Motorbike",
+        "props": {
+          "player": false,
+          "ai_speed": 3.4,
+          "wheelbase": 24,
+          "max_pitch": 55,
+          "engine": 1,
+          "engine_volume": 24
+        }
+      }
+    ],
+    "children": [
+      {
+        "type": "Sprite2D",
+        "name": "Picture",
+        "props": {
+          "image": "rival.iff",
+          "offset": [
+            -14,
+            -36
+          ]
+        }
+      },
+      {
+        "type": "Particles2D",
+        "name": "Sparks",
+        "props": {
+          "x": 12,
+          "y": -10,
+          "amount": 14,
+          "pen": 9,
+          "lifetime": 30,
+          "speed": 40,
+          "gravity": 3,
+          "size": 2,
+          "one_shot": true
+        }
+      }
+    ],
+    "events": [
+      {
+        "signal": "crashed",
+        "actions": [
+          {
+            "do": "start",
+            "target": "Sparks"
+          }
+        ]
+      }
+    ]
+  }
+}
