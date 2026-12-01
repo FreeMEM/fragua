@@ -5,8 +5,16 @@ Una escena es un árbol de nodos guardado en un fichero, como en Godot. El edito
 monta el árbol. El juego importa ese `.dash` y llama a la función cada vez que quiere una copia.
 
 ```
-python3 tools/escena.py enemigo.escena          # escribe enemigo.dash al lado
+python3 tools/escena.py enemigo.escena          # en el PC: escribe enemigo.dash al lado
+Escena enemigo.escena                           # en el Amiga, lo mismo (tools/escena.dash)
 ```
+
+`Escena` es la orden del Amiga (`./dash tools/escena.dash -o Escena`): da el mismo `.dash` que `tools/escena.py`, byte
+a byte (`tests/escena_amiga.sh` lo comprueba en el emulador). Sirve sin Forja, desde la Shell, y es la que usa el
+editor de escenas de Forja al jugar. `Escena STDOUT x.escena` lo enseña sin escribirlo, `Escena CHECK x.escena` solo
+comprueba, y `API ruta` dice dónde está `api/fragua.json` (si no, lo busca en `PROGDIR:fragua.json`,
+`PROGDIR:/api/fragua.json` y `PROGDIR:api/fragua.json`). Con un error acaba con 10 y dice el fichero, el nodo y qué
+pasa.
 
 ```
 import "fragua/fragua.dash"
@@ -50,6 +58,8 @@ JSON en UTF-8. Ejemplo (`examples/plataformas/enemy.escena`):
   lo que no sea letra o cifra: `scene_enemy()`.
 - `projection` (opcional): `"flat"` (la de siempre) o `"iso"` (isométrica: la función generada llama a
   `set_isometric(true)`). Es de la escena, no de cada nodo.
+- `editor` (opcional): lo del editor de escenas de Forja (rejilla, imán, zoom, calidad de la vista, ramas plegadas).
+  El conversor no lo mira: no cambia el juego.
 - `root`: el nodo raíz. Cada nodo tiene:
   - `type`: uno de los tipos de la tabla de abajo, o `"Instance"` (otra escena, ver abajo).
   - `name`: su nombre (para `get_node`). Único entre sus hermanos.
@@ -84,7 +94,12 @@ JSON en UTF-8. Ejemplo (`examples/plataformas/enemy.escena`):
 | `AudioPlayer` | `new_audio` | `file`, `channel`, `volume` |
 | `Particles2D` | `new_particles2d` | `amount`, `pen`, `lifetime`, `speed`, `gravity`, `size`, `one_shot` |
 
-Todos tienen además `x`, `y`, `z_index`, `visible`, `ui` y `paused`.
+Todos tienen además `x`, `y`, `z_index`, `visible`, `ui` y `paused`. La posición va en dos propiedades, `x` e `y`,
+y no en una lista: el 3D añadirá `z` sin cambiar nada de lo que hay.
+
+En `api/fragua.json` cada nodo, propiedad y comportamiento tiene además `name_es` y `name_en`, su nombre corto
+("posición x", "x position"), que el inspector de Forja enseña junto al de la API (`x — posición x`); y las
+propiedades de capas de bits (`layer`, `mask`) llevan `"control": "bits"`: el inspector las enseña como 8 casillas.
 
 `TileMap` con `spawn`: `{"enemy": "enemy.escena", "coin": "coin.escena"}` crea, por cada objeto del mapa de esa
 clase, una copia de la escena en su sitio, como hermana del mapa.
