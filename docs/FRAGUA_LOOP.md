@@ -133,6 +133,20 @@ a Fragua y Dash: scroll de parallax en varias capas (dual playfield y copper), m
 multiplexados, rayos largos que se dibujan rápido (blitter de líneas y rellenos), partículas, temblor de pantalla y
 destellos con el copper, y sonido con varios canales a la vez. Se hace con Forja y Fragua, como la moto.
 
+Estilo (01/12, el usuario con capturas de un tráiler moderno de un matamarcianos como referencia; solo el nivel de
+acabado, nada de sus dibujos): "los gráficos más elaborados", lo más cerca de eso que dé un Amiga. Fondos orgánicos y
+biomecánicos con textura y volumen, no colores planos; naves y enemigos con sombreado metálico y luces, como
+prerrenderizados; el rayo cargado enorme, con núcleo blanco, degradado cian y halo; explosiones de muchas chispas;
+luces de colores en el escenario. AGA de 8 planos (256 colores) con paletas por franja del copper. Arte hecho: ver la
+bitácora "arte de I+" (Ferrumbra).
+
+Dash con superpoderes (01/12, el usuario: "dale super poderes a dash, que para eso hacemos este juego. No olvides
+el sonido"): todo lo que el juego pida al hardware va a Dash, rápido y sencillo de usar, no a rodeos en el juego.
+Lo primero: la pantalla de scroll de 8 planos (lectura 4x de AGA) con el parallax por franjas. Sonido de
+recreativa: música MOD (ProTracker) que convive con los efectos (la música cede canales a los efectos por
+prioridad), efectos con volumen y tono, mezcla de más de 4 voces por software si cabe en un A1200, y las
+herramientas para hacer la música y los efectos (Sonidos en Forja, I7).
+
 Pasos (01/12: el usuario pide hacerlo ya, con su curso y, esta vez, vídeo para las redes sociales). Cada paso se
 comprueba en el emulador (A1200 AGA, el mínimo de Fragua; los dos caminos de Dash) y deja algo usable:
 - I+1. **Dash** (hecho el 2026-12-01, rama `recreativa` de Dash: ver la bitácora): dual playfield con scroll de cada campo por su lado y parallax por franjas con el copper (BPLCON1
