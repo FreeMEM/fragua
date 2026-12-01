@@ -1,0 +1,438 @@
+# The base of a side-view motorbike game, with what Fragua has for it: a road that scrolls pixel by pixel with the
+# hardware (open_scroll_screen and a Camera2D that follows), ramps and slopes in the tile map, cars and buses that
+# come up as you ride, a rival who rides at the same time, the Motorbike behaviour (gas, brake, gears, wheelies,
+# jumps; it lands well or crashes by its angle and speed) and its engine's sound, and the look of lights on black:
+# the ground as a grid of LEDs and the bikes, cars and buses as neon tubes, each one of another colour.
+#
+# Right: gas. Left: brake. Up (or fire): wheelie; in the air, up and down turn the bike. Esc quits.
+# With ENV:FRAGUA_DEMO both bikes ride by themselves for 600 frames and it prints what it measured (for the tests).
+# A demo of the pieces, not the game: that one comes later, made with Forja.
+
+import "../../fragua.dash"
+
+const COLS = 1000                 # the road: 1000 tiles of 16 pixels
+const ROWS = 14                   # 224 lines
+const GROUND = 12                 # the row where the flat ground starts
+const VIEW_H = 232                # the road (224 lines of map and 8 of black); under it, the score bar
+
+# the LED colours (led_palette): three pens each
+const GREEN = 0                   # the ground
+const CYAN = 1                    # the player
+const RED = 2                     # the rival
+const YELLOW = 3                  # cars
+const PINK = 4                    # buses and the score bar
+
+# the tileset's frames (a cell's tile n is frame n - 1)
+const T_SOLID = 1
+const T_UP = 2
+const T_DOWN = 3
+const T_UP_LOW = 4
+const T_UP_HIGH = 5
+const T_DOWN_HIGH = 6
+const T_DOWN_LOW = 7
+const T_CAR = 8                   # 3 tiles
+const T_BUS = 11                  # 4 tiles on top, 4 under them
+
+# the bike's pictures: a frame every 10 degrees from -20 to 50, 48 x 48 (a bigger BOB costs more blitter time
+# each frame), the back axle at 14, 31, the wheels of radius 5 and 24 pixels apart
+const BIKE_W = 48
+const AXLE_X = 14
+const AXLE_Y = 31
+const WHEEL = 5
+
+var demo: Bool = false
+var road_map: Node = nil
+var player_bike: Motorbike = nil
+var rival_bike: Motorbike = nil
+
+func tileset() -> Image
+    img = new_image(16, 16, 18, 4)
+    led_tile(img, T_SOLID - 1, TILE_SOLID, GREEN)
+    led_tile(img, T_UP - 1, TILE_SLOPE_UP, GREEN)
+    led_tile(img, T_DOWN - 1, TILE_SLOPE_DOWN, GREEN)
+    led_tile(img, T_UP_LOW - 1, TILE_SLOPE_UP_LOW, GREEN)
+    led_tile(img, T_UP_HIGH - 1, TILE_SLOPE_UP_HIGH, GREEN)
+    led_tile(img, T_DOWN_HIGH - 1, TILE_SLOPE_DOWN_HIGH, GREEN)
+    led_tile(img, T_DOWN_LOW - 1, TILE_SLOPE_DOWN_LOW, GREEN)
+    img.paint_start()
+    # a car of 48 x 16: body, roof and wheels (all inside the frames: the glow takes 2 pixels more)
+    x = (T_CAR - 1) * 16
+    neon_lines([x + 3, 10, x + 3, 7, x + 12, 6, x + 18, 2, x + 32, 2, x + 37, 6, x + 44, 7, x + 44, 10], YELLOW, true)
+    neon_circle(x + 12, 11, 2, YELLOW)
+    neon_circle(x + 36, 11, 2, YELLOW)
+    img.paint_end()
+    # a bus of 64 x 32, drawn apart and copied: the top half in its 4 frames, the bottom half in the next 4
+    bus = new_image(64, 32, 1, 4)
+    bus.paint_start()
+    neon_lines([3, 3, 60, 3, 60, 25, 3, 25], PINK, true)
+    for wx in [8, 20, 32, 44]
+        neon_box(wx, 8, 9, 8, PINK)
+    end
+    neon_circle(15, 26, 3, PINK)
+    neon_circle(48, 26, 3, PINK)
+    bus.paint_end()
+    img.paint_start()
+    bitmap_blit(bus.id, 0, 0, 64, 16, (T_BUS - 1) * 16, 0)
+    bitmap_blit(bus.id, 0, 16, 64, 16, (T_BUS + 3) * 16, 0)
+    img.paint_end()
+    bus.free()
+    return img
+end
+
+# The bike and its rider in neon of colour c, turned a degrees (the front up) around the back axle
+func draw_bike(f: Int, a: Int, c: Int)
+    ox = f * BIKE_W + AXLE_X
+    oy = AXLE_Y
+    var lines: [[Int]] = [[0, 0, 8, -5, 18, -7, 24, 0], [17, -11, 20, -6], [4, -8, 11, -8],
+                          [8, -9, 12, -18, 18, -12], [8, -9, 14, -4, 13, 0]]
+    for l in lines
+        r = rotate_points(l, 0, 0, a)
+        i = 0
+        while i < r.length
+            r[i] = r[i] + ox
+            r[i + 1] = r[i + 1] + oy
+            i = i + 2
+        end
+        neon_lines(r, c, false)
+    end
+    w = rotate_points([0, 0, 24, 0, 14, -21], 0, 0, a)
+    neon_circle(ox + w[0], oy + w[1], WHEEL, c)
+    neon_circle(ox + w[2], oy + w[3], WHEEL, c)
+    neon_circle(ox + w[4], oy + w[5], 3, c)
+end
+
+func bike_image(c: Int) -> Image
+    img = new_image(BIKE_W, BIKE_W, 8, 4)
+    img.paint_start()
+    f = 0
+    while f < 8
+        draw_bike(f, f * 10 - 20, c)
+        f = f + 1
+    end
+    img.paint_end()
+    return img
+end
+
+# --- the road, made as the bikes ride ---
+
+# A column of ground: from row top down, the top cell of kind (and its tile), solid under it
+func column(c: Int, top: Int, tile: Int, kind: Int)
+    map_set(road_map, c, top, tile, kind)
+    r = top + 1
+    while r < ROWS
+        map_set(road_map, c, r, T_SOLID, TILE_SOLID)
+        r = r + 1
+    end
+end
+
+func flat(c: Int, n: Int, top: Int) -> Int
+    i = 0
+    while i < n
+        column(c + i, top, T_SOLID, TILE_SOLID)
+        i = i + 1
+    end
+    return c + n
+end
+
+# A piece of road from column c: its last column + 1
+func piece(c: Int, kind: Int) -> Int
+    if kind == 0
+        return flat(c, random_range(4, 10), GROUND)
+    elif kind == 1
+        # a gentle hill, one or two rows high
+        h = random_range(1, 2)
+        r = GROUND
+        i = 0
+        while i < h
+            column(c, r - 1, T_UP_LOW, TILE_SLOPE_UP_LOW)
+            column(c + 1, r - 1, T_UP_HIGH, TILE_SLOPE_UP_HIGH)
+            c = c + 2
+            r = r - 1
+            i = i + 1
+        end
+        c = flat(c, random_range(2, 5), r)
+        while r < GROUND
+            column(c, r, T_DOWN_HIGH, TILE_SLOPE_DOWN_HIGH)
+            column(c + 1, r, T_DOWN_LOW, TILE_SLOPE_DOWN_LOW)
+            c = c + 2
+            r = r + 1
+        end
+        return flat(c, 2, GROUND)
+    elif kind == 2
+        # a ramp and a car after it
+        c = flat(c, 6, GROUND)
+        column(c, GROUND - 1, T_UP, TILE_SLOPE_UP)
+        c = flat(c + 1, 2, GROUND)
+        map_stamp(road_map, c, GROUND - 1, [T_CAR, T_CAR + 1, T_CAR + 2], 3, TILE_SOLID)
+        return flat(c, 12, GROUND)
+    elif kind == 3
+        # a high ramp and a bus
+        c = flat(c, 8, GROUND)
+        column(c, GROUND - 1, T_UP, TILE_SLOPE_UP)
+        column(c + 1, GROUND - 2, T_UP, TILE_SLOPE_UP)
+        c = flat(c + 2, 2, GROUND)
+        bus = [T_BUS, T_BUS + 1, T_BUS + 2, T_BUS + 3, T_BUS + 4, T_BUS + 5, T_BUS + 6, T_BUS + 7]
+        map_stamp(road_map, c, GROUND - 2, bus, 4, TILE_SOLID)
+        return flat(c, 14, GROUND)
+    end
+    # a steep hump
+    column(c, GROUND - 1, T_UP, TILE_SLOPE_UP)
+    c = flat(c + 1, random_range(2, 4), GROUND - 1)
+    column(c, GROUND - 1, T_DOWN, TILE_SLOPE_DOWN)
+    return flat(c + 1, 3, GROUND)
+end
+
+# The road's script: makes the road 40 columns ahead of the bike in front
+struct Road: Script
+    next: Int = 0
+
+    func ready(n: Node)
+        self.next = flat(0, 30, GROUND)
+        self.grow()
+    end
+
+    func grow()
+        far = player_bike.px
+        if rival_bike.px > far
+            far = rival_bike.px
+        end
+        while self.next < Int(far) / 16 + 40 and self.next < COLS - 30
+            self.next = piece(self.next, random_range(0, 4))
+        end
+        if self.next >= COLS - 30
+            self.next = flat(self.next, COLS - self.next, GROUND)
+        end
+    end
+
+    func process(n: Node, delta: Int)
+        self.grow()
+    end
+
+    func physics_process(n: Node)
+    end
+
+    func on_signal(n: Node, name: String, from: Node, data: Int)
+    end
+end
+
+# A rider: after a crash, blinks and comes back on the road a bit further on
+var crashes: [Int] = [0, 0]       # of the player and of the rival
+var landed: [Int] = [0, 0]
+
+struct Rider: Script
+    bike: Motorbike = nil
+    who: Int = 0
+    wait: Int = 0
+
+    func ready(n: Node)
+    end
+
+    func process(n: Node, delta: Int)
+        if self.wait > 0
+            self.wait = self.wait - delta
+            n.visible = (self.wait / 4) % 2 == 0
+            if self.wait <= 0
+                n.visible = true
+                self.bike.respawn(n, n.x + 96)
+            end
+        end
+    end
+
+    func physics_process(n: Node)
+    end
+
+    func on_signal(n: Node, name: String, from: Node, data: Int)
+        if name == "crashed"
+            crashes[self.who] = crashes[self.who] + 1
+            self.wait = 50
+        elif name == "landed"
+            landed[self.who] = landed[self.who] + 1
+        end
+    end
+end
+
+# The demo's hands on the player's bike: gas all the time, a wheelie now and then, the nose down in the air
+struct Demo: Script
+    t: Int = 0
+
+    func ready(n: Node)
+    end
+
+    func process(n: Node, delta: Int)
+    end
+
+    func physics_process(n: Node)
+        self.t = self.t + 1
+        b = player_bike
+        action_force("right", true)
+        action_force("up", b.on_ground and self.t % 250 > 150 and self.t % 250 < 185)
+        action_force("down", not b.on_ground and b.pitch > Fixed(10))
+    end
+
+    func on_signal(n: Node, name: String, from: Node, data: Int)
+    end
+end
+
+func new_bike(name: String, x: Int, c: Int, bike: Motorbike, who: Int) -> Node
+    n = new_node2d(name, x, GROUND * 16)
+    n.add_child(new_sprite2d("Picture", bike_image(c), 0 - AXLE_X, 0 - AXLE_Y - WHEEL))
+    bike.wheelbase = 24
+    bike.max_pitch = 55
+    n.add_behavior(bike)
+    n.script = Rider(bike, who)
+    n.always_active = true
+    return n
+end
+
+# --- the score bar, under the road ---
+
+struct Hud: Script
+    gear: Int = 0
+    bar: Int = -1
+    gap: Int = -99999
+    t: Int = 0
+    version: Int = -1
+
+    func ready(n: Node)
+    end
+
+    # what does not change, each time the background is drawn again (and the rest too, after it)
+    func paint()
+        s = fragua_screen
+        self.version = fragua_tree.bg_version
+        self.gear = 0
+        self.bar = -1
+        self.gap = -99999
+        s.background_start()
+        led_fill(0, VIEW_H, 320, 4, PINK)
+        gfx_pen(led_pen(YELLOW, LED_LIT))
+        gfx_text_at(4, VIEW_H + 16, "SPEED")
+        gfx_pen(led_pen(CYAN, LED_LIT))
+        gfx_text_at(150, VIEW_H + 16, "GEAR")
+        gfx_pen(led_pen(RED, LED_LIT))
+        gfx_text_at(212, VIEW_H + 16, "RIVAL")
+        s.background_end()
+    end
+
+    func process(n: Node, delta: Int)
+        s = fragua_screen
+        if self.version != fragua_tree.bg_version
+            self.paint()
+        end
+        self.t = self.t + delta
+        bar = Int(player_bike.speed * 100 / player_bike.top_speed)
+        if bar != self.bar and (self.t % 4 == 0 or self.bar < 0)
+            self.bar = bar
+            s.background_start()
+            gfx_pen(led_pen(YELLOW, LED_HALO))
+            gfx_rect(56, VIEW_H + 9, 135, VIEW_H + 17)
+            gfx_pen(led_pen(YELLOW, LED_LIT))
+            if bar > 0
+                gfx_rect(56, VIEW_H + 9, 55 + bar * 4 / 5, VIEW_H + 17)
+            end
+            s.background_end()
+        end
+        if player_bike.gear != self.gear
+            self.gear = player_bike.gear
+            s.background_start()
+            gfx_pen(0)
+            gfx_rect(196, VIEW_H + 4, 210, VIEW_H + 23)
+            led_grid(4, 2)
+            led_text(197, VIEW_H + 4, "#{self.gear}", CYAN)
+            led_grid(4, 1)
+            s.background_end()
+        end
+        gap = (Int(player_bike.px) - Int(rival_bike.px)) / 16
+        # (three letters at most: the bar is 320 wide, and drawing out of a bitmap writes over other memory)
+        if gap > 99
+            gap = 99
+        elif gap < -99
+            gap = -99
+        end
+        if gap != self.gap and (self.t % 25 == 0 or self.gap == -99999)
+            self.gap = gap
+            text = "#{gap}"
+            if gap > 0
+                text = "+" + text
+            end
+            s.background_start()
+            gfx_pen(0)
+            gfx_rect(266, VIEW_H + 4, 319, VIEW_H + 23)
+            led_grid(4, 2)
+            led_text(268, VIEW_H + 4, text, RED)
+            led_grid(4, 1)
+            s.background_end()
+        end
+        # the rival's engine sounds louder when it is near
+        if self.t % 10 == 0
+            d = gap
+            if d < 0
+                d = 0 - d
+            end
+            v = 32 - d
+            if v < 0
+                v = 0
+            end
+            sound_volume(1, v)
+        end
+    end
+
+    func physics_process(n: Node)
+    end
+
+    func on_signal(n: Node, name: String, from: Node, data: Int)
+    end
+end
+
+Main
+    demo = env_get("FRAGUA_DEMO") != ""
+    s = open_scroll_screen(320, 256, 4)
+    if s == nil
+        Print "moto_base: the screen does not open"
+    else
+        led_palette([0x40FF40, 0x00C8FF, 0xFF3030, 0xFFD000, 0xFF40E0])
+        set_view(0, 0, 320, VIEW_H)
+        set_hud_color(0)
+        random_seed(7)
+        level = new_node("Level")
+        road_map = new_tilemap_empty("Road", COLS, ROWS, tileset())
+        level.add_child(road_map)
+        player_bike = Motorbike()
+        player_bike.engine = 0
+        player_bike.engine_volume = 44
+        rival_bike = Motorbike()
+        rival_bike.player = false
+        rival_bike.ai_speed = Fixed(3.6)
+        rival_bike.engine = 1
+        rival_bike.engine_volume = 24
+        level.script = Road()
+        if demo
+            level.add_behavior(Demo())
+        end
+        player = new_bike("Player", 40, CYAN, player_bike, 0)
+        rival = new_bike("Rival", 140, RED, rival_bike, 1)
+        level.add_child(rival)
+        level.add_child(player)
+        cam = new_camera2d("Camera")
+        cam.camera.target = player
+        cam.camera.offset_x = 80
+        level.add_child(cam)
+        hud = new_node("Hud")
+        hud.script = Hud()
+        level.add_child(hud)
+        if cpu_model() < 68020
+            set_frame_rate(25)            # a 68000: 25 pictures a second (the physics stays at 50 steps)
+        end
+        if demo
+            fragua_tree.stop_after = 600
+        end
+        run(level)
+        sound_stop(0)
+        sound_stop(1)
+        t = fragua_tree
+        if demo
+        Print "moto_base: #{t.frames} frames, player at #{player.x} (#{player_bike.gear}), rival at #{rival.x}, landed #{landed[0]} / #{landed[1]}, crashed #{crashes[0]} / #{crashes[1]}, lost #{t.lost}, work #{t.work / t.frames} ms a frame (at most #{t.worst}), physics #{t.ms_physics / t.frames}, process #{t.ms_process / t.frames}, draw #{t.ms_draw / t.frames}"
+        end
+        close_screen(s)
+    end
+end
