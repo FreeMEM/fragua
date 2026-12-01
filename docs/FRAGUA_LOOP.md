@@ -302,6 +302,12 @@ Lo de antes. Hechos ya en Dash: el 1 (`bob_paste` programa el blitter), el 2 (`b
   bucle en Dash 10-13 ms por imagen (las 36 `sprite_put` con sus listas, unos 6; los dos láseres y su borrado, 2,7) y
   pierde una imagen de cada cuatro (unas 40 por segundo). Un acceso a memoria de chip cuesta ahí ~1,5 µs: lo que más
   pesa es tocar memoria, no calcular.
+- **Para el estilo nuevo (pantalla AGA de 8 planos, 256 colores)**: no cabe aún. `scroll_screen_open(..., 8)` no
+  abre ni antes de este paso (I1 solo da hasta lo que graphics hace con lectura 1x); con 8 planos en lores hace falta
+  la lectura 2x o 4x (FMODE), y entonces cambian los punteros, el desplazamiento fino (bits altos de BPLCON1) y la
+  cuenta de E que usan `scroll_set`, el marcador y la lista de efectos. Lo primero de I+2 en Dash: scroll de 8 planos
+  con FMODE 4x y franjas del propio campo (sin dual playfield); las paletas por franja ya van con `scroll_raster`
+  (hasta el color 255, con los bancos de BPLCON3).
 - Falta / ideas: sprites de 15 colores (parejas acopladas) en el multiplexado; el campo de detrás de 4 planos en AGA
   (los colores del de detrás desde el 16, con los de los sprites movidos); franjas también para el campo de
   delante; captura de pantalla (`screen_save_png`, `tools/amiga/shot.c`) no reconstruye dos campos ni sprites (las
