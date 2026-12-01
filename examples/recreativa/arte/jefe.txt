@@ -1,0 +1,11 @@
+# piezas del jefe: posición de cada una dentro del encuadre de 176x140 (x y)
+cuerpo 82 9 94 131
+corazon_0 66 45 49 56
+corazon_1 66 45 49 56
+corazon_2 66 45 49 56
+mandibula_arriba_0 12 26 87 33
+mandibula_arriba_1 10 26 78 46
+mandibula_abajo_0 12 77 87 40
+mandibula_abajo_1 10 62 78 54
+tentaculo 3 4 14 12
+garra 5 5 21 14
