@@ -20,6 +20,14 @@ RAMPS = {
     'bio': ['140a18', '2e1236', '52204e', '7e3464', 'b05a78', 'e898a0'],
     'ojo': ['3a0800', 'a02000', 'ff6a00', 'ffd040', 'fffff0'],
     'pata': ['0e0c10', '262030', '403850', '625a70'],
+    # estilo serio: menos saturación, más tonos
+    'acero': ['08090d', '11141a', '1b2028', '28303a', '3a4550', '52606a', '74828a', 'a4b0b2'],
+    'oliva': ['0b0c08', '16180f', '232619', '333626', '474a36', '5e604a', '7a7a60'],
+    'oxido': ['140805', '2a1208', '461f0e', '683216', '8c4a20', 'b06c34', 'cc9258'],
+    'cuero': ['080707', '110e0e', '1b1716', '272120', '352d2a', '463c37'],
+    'rojo': ['1a0000', '440000', '800800', 'c01808', 'ff4a1a', 'ffb090'],
+    'hueso': ['0c0a09', '1a1512', '2a221d', '3d3329', '554737', '72624c', '948468', 'bcae8e'],
+    'negro': ['050507', '0b0b10', '131219', '1c1a24', '28242f', '36303c'],
 }
 PAL = [(0, 0, 0)]
 RI = {}
@@ -62,12 +70,18 @@ class Spr:
         ys, xs = np.mgrid[y0:y1, x0:x1]
         return xs, ys, xs + 0.5, ys + 0.5
 
-    def _pon(s, xs, ys, m, idx, separa=True):
+    def _pon(s, xs, ys, m, idx, separa=True, grano=0.0):
+        if grano and np.ndim(idx):
+            h = (xs * 73856093 ^ ys * 19349663 ^ s.n * 83492791) % 1000 / 1000.0
+            r = RAMP_OF
+            base = np.array([RI[RAMP_OF[i]][0] if i else 0 for i in idx.ravel()]).reshape(idx.shape)
+            top = np.array([RI[RAMP_OF[i]][-1] if i else 0 for i in idx.ravel()]).reshape(idx.shape)
+            idx = np.where(h < grano * 0.5, np.maximum(base, idx - 1), np.where(h > 1 - grano * 0.35, np.minimum(top - 1, idx + 1), idx))
         s.c[ys[m], xs[m]] = idx[m] if np.ndim(idx) else idx
         s.part[ys[m], xs[m]] = s.n if separa else s.part[ys[m], xs[m]]
         s.n += 1
 
-    def capsula(s, a, b, r0, r1, ramp, sesgo=0.0, rim=True):
+    def capsula(s, a, b, r0, r1, ramp, sesgo=0.0, rim=True, grano=0.0):
         ax, ay = a; bx, by = b
         R = max(r0, r1)
         c = s._caja(min(ax, bx) - R, min(ay, by) - R, max(ax, bx) + R, max(ay, by) + R)
@@ -83,9 +97,9 @@ class Spr:
         nx = ox / r; ny = oy / r; nz = np.sqrt(np.clip(1 - nx * nx - ny * ny, 0, 1))
         sh = nx * LUZ[0] + ny * LUZ[1] + nz * LUZ[2]
         rm = nx * RIM[0] + ny * RIM[1] + nz * RIM[2] if rim else None
-        s._pon(xs, ys, m, tono(ramp, sh, rm, sesgo))
+        s._pon(xs, ys, m, tono(ramp, sh, rm, sesgo), grano=grano)
 
-    def elipse(s, cx, cy, rx, ry, ramp, sesgo=0.0, rim=True, ang=0.0):
+    def elipse(s, cx, cy, rx, ry, ramp, sesgo=0.0, rim=True, ang=0.0, grano=0.0):
         R = max(rx, ry)
         c = s._caja(cx - R, cy - R, cx + R, cy + R)
         if c is None:
@@ -99,7 +113,7 @@ class Spr:
         nz = np.sqrt(np.clip(1 - u * u - v * v, 0, 1))
         sh = nx * LUZ[0] + ny * LUZ[1] + nz * LUZ[2]
         rm = nx * RIM[0] + ny * RIM[1] + nz * RIM[2] if rim else None
-        s._pon(xs, ys, m, tono(ramp, sh, rm, sesgo))
+        s._pon(xs, ys, m, tono(ramp, sh, rm, sesgo), grano=grano)
 
     def poli(s, pts, ramp, k):
         im = Image.new('L', (s.w, s.h), 0)
