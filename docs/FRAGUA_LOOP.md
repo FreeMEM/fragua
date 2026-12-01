@@ -155,6 +155,22 @@ comprueba en el emulador (A1200 AGA, el mínimo de Fragua; los dos caminos de Da
 - I+6. **El vídeo para redes**: grabado del emulador (Forja paso a paso y el juego), con voz o rótulos en castellano
   y en inglés, en horizontal (YouTube) y en vertical corto (Shorts, Reels, TikTok). Música distinta a la de vídeos
   anteriores. Se publica solo con el visto bueno del usuario.
+- **Arte** (hecho el 2026-12-01, rama `arte-recreativa`: ver la bitácora): el juego se llama **Ferrumbra** (hierro y
+  sombra; no hay otro juego con ese nombre). Pantalla AGA de 320x256, 8 planos, 256 colores de 24 bits, repartidos así:
+
+  | Colores | Para qué |
+  |---------|----------|
+  | 0 | transparente; el copper pinta en él el degradado del cielo, una línea cada vez |
+  | 1-15 | marcador (franja de 16 líneas arriba, letra propia) |
+  | 16-95 | cueva: techo, suelo y pared (tiles de 16x16) |
+  | 96-127 | fondo lejano del parallax (su franja del copper, con sus punteros y su BPLCON1; se puede recargar por franjas) |
+  | 128-191 | jugador: nave, módulo, rayo cargado y explosiones (BOBs) |
+  | 192-239 | enemigos (BOBs); al llegar el jefe se carga aquí su paleta (no salen enemigos pequeños con él) |
+  | 240-255 | sprites de hardware (banco 240 con BPLCON4): 4 parejas de 3 colores para balas, disparo, chispas y ácido |
+
+  Un solo campo de 8 planos (sin dual playfield, que en AGA da 15+15 colores): el parallax va por franjas del copper.
+  En las zonas abiertas el fondo lejano tiene su franja (líneas 80-175, a 1/4 de la velocidad) y el suelo cercano
+  la suya; lo que queda entre las dos es color 0, el degradado. En la cueva la pared de detrás es parte del mapa.
 
 ### I++. Después del matamarcianos: plataformas y acción (pedido del usuario, 30/11)
 Un juego ORIGINAL de acción y plataformas con el aspecto y el empaque de Turrican II (niveles grandes con scroll en
@@ -274,6 +290,37 @@ Lo de antes. Hechos ya en Dash: el 1 (`bob_paste` programa el blitter), el 2 (`b
    del bitmap; sin mirar a fondo): las capturas de un juego con scroll, del emulador.
 
 ## Bitácora
+
+### 2026-12-01 (arte de I+, rama `arte-recreativa`)
+- **Ferrumbra**, el arte del matamarcianos, prerrenderizado como los juegos AGA de los 90 y pasado a píxel de Amiga
+  con su paleta contada (reparto en la sección I+). En `examples/recreativa/arte/`: IFF ILBM de 8 planos (CMAP de
+  256 con la paleta de la escena, FRJA de Forja con el ancho del fotograma y GRAB) y su PNG.
+  - Nave **Alcotán** (`nave`, 56x26, 5 inclinaciones x 3 llamas), módulo **Lúa** (`modulo`, 28x28, 8 fotogramas
+    girando), enemigos **Velo** (medusa, 32x32, 6), **Erizo** (mina, 32x32, 8) y **Larva** (48x28, 4), el grande
+    **Galeón** (96x48, 2) y el jefe **la Matriz** (unos 160x128 por piezas: cuerpo, corazón con el ojo en 3
+    fotogramas, dos mandíbulas cerrada y abierta, vértebra de tentáculo y garra; `jefe.txt` da dónde va cada una).
+  - Rayo cargado en tres piezas de 4 fotogramas (`rayo_boca`, `rayo_cuerpo` que se repite cada 64 píxeles y
+    `rayo_punta`): núcleo blanco, cian, halo azul tramado (transparencia de un píxel sí y otro no). Explosiones de
+    64x64 (8 fotogramas, con onda de choque y chispas) y de 32x32 (6). Balas, disparo, chispas y ácido como sprites
+    de hardware de 3 colores (`balas`).
+  - Fase 1, "Entrañas de hierro": cueva de carne violeta con bultos, tubos de hierro que entran y salen, vetas de
+    lava y botones de neón; pared de detrás oscura con tendones. `tiles_cueva` (238 tiles de 16x16: techo, pared,
+    suelo y suelo de zona abierta, que casan cada 256 píxeles y la pared cada 128) con `cueva.fmap` y
+    `abierto.fmap`; fondo lejano (agujas, arcos y una cúpula a contraluz) en `tiles_lejano` (57) y `lejano.fmap`.
+  - Marcador (`marcador`, 320x16) con letra propia de 5x7 (y 5x14 para los puntos), barra de carga y vidas.
+  - `paleta.txt`: los 256 colores (de la fase y con el jefe) y el color 0 del copper línea a línea.
+  - Maquetas `maqueta_rayo`, `maqueta_explosion` y `maqueta_jefe` (320x256) y `hoja.png` con todas las piezas.
+- **Cómo se rehace** (`tools/arte_recreativa/`): `blender -b --factory-startup -P
+  tools/arte_recreativa/blender_piezas.py -- build/arte_recreativa/render` (modelos en Python, Cycles, unos 40 s;
+  tras `--` se puede pedir solo una pieza: `nave`, `jefe`...) y `python3 tools/arte_recreativa/rehacer.py`
+  (numpy y Pillow: reduce los render a píxel con máscara de 1 bit, saca cada paleta por k-medias en OKLab, cuantiza
+  con trama ordenada suave, calcula los fondos y los efectos, trocea los tiles sin repetir y monta maquetas, hoja e
+  IFF). Los colores de cada grupo salen de sus piezas: si se cambia un modelo, la paleta se rehace sola.
+- Falta / ideas: la nave se lee bien pero es pequeña y poco original de silueta; el caparazón del jefe tiene un
+  brillo blanco a la derecha; el fondo lejano es tenue; 238 tiles de cueva son unos 60 KB de chip (se puede bajar
+  repitiendo tramos del techo y el suelo); faltan pantalla de título con el logo, la fase 2 y sus enemigos, y los
+  fotogramas de daño del jefe. Sin probar aún en el emulador: necesita la pantalla de 8 planos con scroll (lo
+  primero de I+2 en Dash).
 
 ### 2026-12-01 (paso I+1, en Dash, rama `recreativa`)
 - **Lo de Dash para el matamarcianos**, en los dos caminos (`./dash` y `./dash --gcc`), sobre la pantalla de scroll
