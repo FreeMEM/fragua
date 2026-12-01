@@ -51,7 +51,7 @@ def fmap(ruta, ancho, alto, tile, tileset, capas, objetos=()):
     trozos.append(b"TSET" + struct.pack(">I", len(t)) + t + (b"\0" if len(t) % 2 else b""))
     for nombre, tipo, celdas in capas:
         n = nombre.encode("latin-1")
-        cab = bytes([tipo, 1, len(n)]) + n + (b"\0" if (3 + len(n)) % 2 else b"")
+        cab = bytes([tipo, 0 if tipo == 1 else 1, len(n)]) + n      # (la de choques, oculta: como la hace Mapas) + (b"\0" if (3 + len(n)) % 2 else b"")
         datos = cab + struct.pack(">%dH" % (ancho * alto), *celdas)
         trozos.append(b"LAYR" + struct.pack(">I", len(datos)) + datos)
     if objetos:
@@ -896,6 +896,11 @@ def moto(dir_):
     os.makedirs(dir_, exist_ok=True)
     pal = paleta_led()
     ilbm(os.path.join(dir_, "tiles.iff"), tileset_moto(), pal, 4, 16, 0)
+    # los dibujos de Sprites que Mapas corta en tiles ("Añadir una imagen..."), en este orden, tras los de LEDs
+    for nombre, img in (("car", coche()), ("bus", autobus()), ("lamp", farola()), ("logo", rotulo()),
+                        ("gameover", rotulo_texto("GAME OVER", [ROJO])),
+                        ("youwin", rotulo_texto("YOU WIN", [AMARILLO, VERDE, CIAN]))):
+        ilbm(os.path.join(dir_, nombre + ".iff"), img, pal, 4, len(img[0]), 0)     # (un fotograma, como en Sprites)
     ilbm(os.path.join(dir_, "player.iff"), moto_imagen(CIAN), pal, 4, 48, 0)
     ilbm(os.path.join(dir_, "rival.iff"), moto_imagen(ROJO), pal, 4, 48, 0)
     for i, (tramos, ancho) in enumerate(zip(NIVELES, (230, 300, 380))):
